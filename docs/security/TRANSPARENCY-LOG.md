@@ -103,7 +103,7 @@ Based on Certificate Transparency (RFC 6962) principles, adapted for file operat
 ### 2.3 Privacy-Preserving
 
 - No personally identifiable information (PII)
-- Only cryptographic hashes stored
+- Only hashes, the file ID, the size, the time and whether the client encrypted it are stored
 - File contents never included
 
 ### 2.4 Publicly Verifiable
@@ -319,11 +319,11 @@ External auditors should:
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/api/v1/transparency/sth` | GET | Get current Signed Tree Head |
-| `/api/v1/transparency/entries` | GET | List log entries (paginated) |
-| `/api/v1/transparency/entry/{logId}` | GET | Get specific entry |
-| `/api/v1/transparency/proof/{logId}` | GET | Get inclusion proof for entry |
-| `/api/v1/transparency/verify` | GET | Verify chain integrity |
-| `/api/v1/transparency/verify/{logId}` | GET | Verify specific entry |
+| `/api/v1/transparency/public-log?limit=50` | GET | Recent log entries (at most 100) |
+| `/api/v1/transparency/log/{fileId}` | GET | Latest entry of a file |
+| `/api/v1/transparency/verify/{fileId}` | GET | Verify the entry of a file |
+| `/api/v1/transparency/verify/entry/{logId}` | GET | Verify a specific entry |
+| `/api/v1/transparency/stats` | GET | Number of entries per operation |
 
 ### 7.2 Visual Verification Dashboard
 
@@ -420,7 +420,7 @@ function verifyInclusionProof(entry, proof, merkleRoot) {
 |------|---------|--------|
 | File content | ❌ No | Privacy, storage |
 | IP addresses | ❌ No | Privacy |
-| User identifiers | ❌ No | No accounts exist |
+| User identifiers | ❌ No | Privacy, also with a Discord login |
 | File names | ❌ No | Privacy |
 | Passwords | ❌ No | Security |
 | Geographic location | ❌ No | Privacy |
@@ -433,7 +433,9 @@ function verifyInclusionProof(entry, proof, merkleRoot) {
 | Metadata hash | ✅ Yes | Cannot derive metadata |
 | Operation type | ✅ Yes | UPLOAD/DOWNLOAD/DELETE only |
 | Timestamp | ✅ Yes | When, not who |
-| File ID | ⚠️ Hashed | In metadata hash only |
+| File ID | ✅ Yes | Who knows the ID can look up its entries; not in the public list |
+| File size | ✅ Yes | Exact size of the stored file |
+| Encrypted by the client | ✅ Yes | Yes or no |
 
 ### 9.3 Hash Irreversibility
 

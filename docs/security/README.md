@@ -75,10 +75,10 @@ Audit logging system documentation:
 
 ```
 GET /api/v1/crypto/manifest       - Cryptographic parameters
-GET /api/v1/crypto/badge/{fileId} - Per-file security badge
+GET /api/v1/crypto/manifest/{fileId} - Per-file security badge
 GET /api/v1/transparency/sth      - Signed Tree Head
-GET /api/v1/transparency/entries  - Log entries
-GET /api/v1/transparency/verify   - Chain verification
+GET /api/v1/transparency/public-log - Recent log entries
+GET /api/v1/transparency/verify/{fileId} - Verify the entry of a file
 ```
 
 ---

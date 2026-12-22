@@ -268,7 +268,8 @@ Files encrypted **in the browser** before upload. The server never sees the plai
 | IV Length | 12 bytes (96 bits) |
 | Key Length | 32 bytes (256 bits) |
 | GCM Tag | 128 bits |
-| Server Knowledge | None (opaque blob) |
+| Server Knowledge | Content: none. File name, exact size and note are readable |
+| Size Overhead | 48 bytes, no padding |
 | Virus Scanning | ❌ Not active |
 | Hash Blocklist | ⚠️ Ciphertext hash only |
 
@@ -277,8 +278,8 @@ Files encrypted **in the browser** before upload. The server never sees the plai
 ```
 ┌──────────────┬──────────────┬─────────────┬──────────────────────────┐
 │ Version (4B) │  Salt (16B)  │   IV (12B)  │ Ciphertext + GCM Tag     │
-│  0x45324530  │              │             │         (16B tag)        │
-│   "E2E01"    │              │             │                          │
+│  0x45324501  │              │             │         (16B tag)        │
+│  "E2E\x01"   │              │             │                          │
 └──────────────┴──────────────┴─────────────┴──────────────────────────┘
 ```
 
@@ -313,6 +314,7 @@ Password (user input)
 - Memory dumps (Argon2id parameters require significant computation)
 
 ⚠️ **Limitations:**
+- File name, exact size and note stay readable for the server
 - Contents cannot be scanned for viruses
 - Weak passwords reduce security
 - Browser must support WebCrypto API
@@ -402,7 +404,7 @@ clientEncrypted = true                          → Tier 3 (E2EE)
 
 **In File Header (Tier 3 only):**
 ```
-First 4 bytes: 0x45 0x32 0x45 0x30 ("E2E01") → Confirmed E2EE
+First 4 bytes: 0x45 0x32 0x45 0x01 ("E2E\x01") → Confirmed E2EE
 ```
 
 ---

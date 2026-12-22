@@ -53,7 +53,8 @@ public class SnippetController {
             String expires,
             Integer maxDownloads,
             Boolean autoDetect,  // Auto-detect language from content (default: true)
-            Boolean burnAfterReading  // Delete snippet after first view (default: false)
+            Boolean burnAfterReading,  // Delete snippet after first view (default: false)
+            Boolean clientEncrypted  // Content is base64 of the tmp0 E2E format (default: false)
     ) {}
 
     @PostMapping(value = "/create", consumes = "application/json", produces = "application/json")
@@ -90,7 +91,9 @@ public class SnippetController {
 
         // Determine language: use provided language, or auto-detect if enabled (default: true)
         String language = apiRequest.language();
-        boolean shouldAutoDetect = apiRequest.autoDetect() == null || apiRequest.autoDetect();
+        boolean clientEncrypted = Boolean.TRUE.equals(apiRequest.clientEncrypted());
+        // Ciphertext has no language to detect
+        boolean shouldAutoDetect = !clientEncrypted && (apiRequest.autoDetect() == null || apiRequest.autoDetect());
 
         if ((language == null || language.isEmpty() || "plain".equalsIgnoreCase(language)) && shouldAutoDetect) {
             language = languageDetectionService.detectLanguage(apiRequest.content(), apiRequest.title());
@@ -108,7 +111,7 @@ public class SnippetController {
                 apiRequest.password(),
                 apiRequest.maxDownloads(),
                 storageTime,
-                false, // API doesn't support client-side encryption
+                clientEncrypted,
                 burnAfterReading,
                 null // API endpoints are stateless, no Discord session
         );
@@ -139,6 +142,7 @@ public class SnippetController {
             @RequestParam(value = "maxDownloads", required = false) Integer maxDownloads,
             @RequestParam(value = "autoDetect", required = false, defaultValue = "true") Boolean autoDetect,
             @RequestParam(value = "burnAfterReading", required = false) Boolean burnAfterReading,
+            @RequestParam(value = "clientEncrypted", required = false, defaultValue = "false") boolean clientEncrypted,
             HttpServletRequest request) {
 
         String clientIp = IpUtils.getClientIp(request);
@@ -169,7 +173,8 @@ public class SnippetController {
 
         // Determine language: use provided language, or auto-detect if enabled (default: true)
         String detectedLanguage = language;
-        if ((detectedLanguage == null || detectedLanguage.isEmpty() || "plain".equalsIgnoreCase(detectedLanguage)) && autoDetect) {
+        if ((detectedLanguage == null || detectedLanguage.isEmpty() || "plain".equalsIgnoreCase(detectedLanguage))
+                && autoDetect && !clientEncrypted) { // ciphertext has no language to detect
             detectedLanguage = languageDetectionService.detectLanguage(content, title);
         }
         if (detectedLanguage == null || detectedLanguage.isEmpty()) {
@@ -185,7 +190,7 @@ public class SnippetController {
                 password,
                 maxDownloads,
                 storageTime,
-                false,
+                clientEncrypted,
                 isBurnAfterReading,
                 null // Plain text API is stateless
         );

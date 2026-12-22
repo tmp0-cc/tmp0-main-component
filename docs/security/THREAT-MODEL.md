@@ -1,6 +1,6 @@
 # tmp0.cc Threat Model
 
-> Version 1.1 | November 2026
+> Version 1.2 | December 2026
 > Classification: Public
 
 This document provides a comprehensive threat model analysis for tmp0.cc using both **STRIDE** (security threats) and **LINDDUN** (privacy threats) frameworks.
@@ -136,7 +136,7 @@ This document provides a comprehensive threat model analysis for tmp0.cc using b
 | Threat ID | Threat | Target | Likelihood | Impact | Mitigations |
 |-----------|--------|--------|------------|--------|-------------|
 | I-01 | File content exposed via server compromise | Stored files | Low | Critical | E2EE mode: server cannot decrypt; Server-encrypted: key rotation possible |
-| I-02 | Metadata leaks file information | Database | Medium | Medium | Minimal metadata storage, no IP logging, hashed identifiers |
+| I-02 | Metadata leaks file information | Database | Medium | Medium | Minimal metadata storage, no readable IP addresses, hashed identifiers. Name, exact size and note are readable in every mode, also for E2EE files |
 | I-03 | File IDs predictable/enumerable | Access control | Low | High | 12-character cryptographically random IDs (72+ bits entropy) |
 | I-04 | Password exposed via timing attack | Authentication | Low | High | Constant-time BCrypt comparison, constant-time delete token verification |
 | I-05 | Memory disclosure during decryption | Server memory | Low | High | Streaming decryption with two 64 KiB buffers per download, wiped when the download ends; no file is held in memory as a whole |
@@ -171,42 +171,42 @@ LINDDUN focuses on privacy threats. Given tmp0.cc's privacy-first design, this a
 
 | Threat ID | Threat | Target | Likelihood | Impact | Mitigations |
 |-----------|--------|--------|------------|--------|-------------|
-| L-01 | Link multiple uploads to same user via IP | User identity | Medium | High | **No IP storage**; only hashed IPs for rate limiting, hashes not persisted |
-| L-02 | Link uploads via timing correlation | Upload patterns | Low | Low | Randomized file IDs, no user accounts |
+| L-01 | Link multiple uploads to same user via IP | User identity | Medium | High | No IP address in the database. **Bot recognition does link** recent uploads to a keyed hash of the address, in memory only, for at most 24 hours; the team sees a pseudonym. The same kind of hash serves rate limits, abuse scores and blocks |
+| L-02 | Link uploads via timing correlation | Upload patterns | Low | Low | Randomized file IDs, no account needed |
 | L-03 | Link file downloads via referrer | User browsing | Low | Medium | Referrer-Policy: strict-origin-when-cross-origin |
-| L-04 | Link files via unique file characteristics | File content | Medium | Medium | SHA-256 for blocklist only, hash not exposed to users |
+| L-04 | Link files via unique file characteristics | File content | Medium | Medium | Not prevented: the SHA-256 of the stored file is public in the transparency log, and file size is not padded (E2EE adds exactly 48 bytes) |
 
 ### I - Identifiability
 
 | Threat ID | Threat | Target | Likelihood | Impact | Mitigations |
 |-----------|--------|--------|------------|--------|-------------|
-| I-01 | Identify uploader via metadata | User identity | Low | High | No PII stored, no accounts, no email requirement |
+| I-01 | Identify uploader via metadata | User identity | Low | High | No account or email needed. An optional Discord login stores a keyed hash of the ID and the username, and links uploads to that hash. File names and notes can identify and stay readable |
 | I-02 | Identify via file content analysis | User identity | Medium | Medium | E2EE mode prevents server content analysis |
-| I-03 | Identify via transparency log analysis | User identity | Low | Medium | Logs contain only hashes, no user identifiers |
-| I-04 | Identify via browser fingerprinting | User identity | Medium | Medium | Minimal JS fingerprinting, no analytics |
+| I-03 | Identify via transparency log analysis | User identity | Low | Medium | Logs contain hashes, file ID, size and time, no user identifiers |
+| I-04 | Identify via browser fingerprinting | User identity | Medium | Medium | No fingerprinting, no third-party analytics; own usage statistics hold no client identifier |
 
 ### N - Non-repudiation (Unwanted)
 
 | Threat ID | Threat | Target | Likelihood | Impact | Mitigations |
 |-----------|--------|--------|------------|--------|-------------|
-| N-01 | User cannot deny upload when needed | Plausible deniability | Medium | Medium | E2EE files: content unknown to server; No link between file hash and user identity |
-| N-02 | Transparency log creates permanent record | Privacy | Medium | Low | Logs contain cryptographic hashes only, not content or user info |
+| N-01 | User cannot deny upload when needed | Plausible deniability | Medium | Medium | E2EE files: content unknown to server; no link between file and person without a Discord login |
+| N-02 | Transparency log creates permanent record | Privacy | Medium | Low | Logs contain hashes, file ID, size and time, not content or user info; entries outlive the file |
 
 ### D - Detectability
 
 | Threat ID | Threat | Target | Likelihood | Impact | Mitigations |
 |-----------|--------|--------|------------|--------|-------------|
 | D-01 | Detect that a specific file exists | File existence | Medium | Low | File IDs are random, no public file listing, no search functionality |
-| D-02 | Detect that user uploaded something | User activity | Low | Medium | No accounts, no persistent user identifiers |
-| D-03 | Detect file type from encrypted blob | File metadata | Low | Low | Client-encrypted files: no metadata visible; Server-encrypted: content-type stored but not exposed |
+| D-02 | Detect that user uploaded something | User activity | Low | Medium | No persistent identifiers without a Discord login; bot recognition holds hashed addresses for at most 24 hours |
+| D-03 | Detect file type from encrypted blob | File metadata | Low | Low | Client-encrypted files: content opaque, but name, exact size and note are readable, and the name usually shows the type; server-encrypted: content type stored and shown to link holders |
 
 ### D - Disclosure of Information
 
 | Threat ID | Threat | Target | Likelihood | Impact | Mitigations |
 |-----------|--------|--------|------------|--------|-------------|
 | D-01 | Server admin views uploaded files | File content | Medium | Critical | E2EE mode: mathematically impossible; Server-encrypted: requires key access |
-| D-02 | Law enforcement data request | User/file data | Medium | High | No user data to provide; E2EE files cannot be decrypted; Transparency log provides audit trail |
-| D-03 | Database breach exposes metadata | Metadata | Low | Medium | Minimal metadata, passwords BCrypt hashed, no PII |
+| D-02 | Law enforcement data request | User/file data | Medium | High | Available: metadata, the content of files without E2EE, and for logged-in uploads the username; E2EE files cannot be decrypted; Transparency log provides audit trail |
+| D-03 | Database breach exposes metadata | Metadata | Low | Medium | Minimal metadata, passwords BCrypt hashed, no IP addresses, Discord IDs only as keyed hashes (usernames readable) |
 
 ### U - Unawareness
 
@@ -261,8 +261,8 @@ LINDDUN focuses on privacy threats. Given tmp0.cc's privacy-first design, this a
 | **Info Disclosure** | E2EE encryption, at-rest encryption | Secure deletion, memory limits |
 | **DoS** | Rate limiting, size limits, timeouts | Streaming, semaphore limiting |
 | **Privilege** | Input validation, parameterized queries | No execution |
-| **Linkability** | No IP storage, random IDs | No accounts, minimal metadata |
-| **Identifiability** | No PII, E2EE | Hash-only logs |
+| **Linkability** | Addresses only as keyed hashes in memory, random IDs | Accounts optional, minimal metadata |
+| **Identifiability** | Accounts optional, E2EE | Hash-only logs |
 | **Detectability** | Random file IDs, no listing | No search, private by default |
 | **Unawareness** | Clear UI, crypto badges, manifest | Public documentation |
 | **Non-compliance** | Auto-expiration, secure deletion | Delete tokens, audit logs |
@@ -288,7 +288,7 @@ Layer 3: Cryptographic Security
 
 Layer 4: Data Security
 ├── Minimal data collection
-├── No IP address storage
+├── IP addresses only as keyed hashes, in memory
 ├── Automatic expiration
 └── Deletion from the bucket, encryption for everything
 
@@ -307,6 +307,7 @@ Layer 5: Transparency & Auditability
 |---------|------|---------|
 | 1.0 | 2026-02 | Initial threat model |
 | 1.1 | 2026-11 | S-01 to S-04, T-02, I-05, I-06, D-01, D-02, N-01 brought in line with the implementation (trusted proxies, cross-site request filter, segmented at-rest encryption, streaming downloads, secure deletion) |
+| 1.2 | 2026-12 | Privacy threats brought in line with the implementation: readable metadata of E2EE files, no size padding, bot recognition, optional Discord login |
 
 ---
 

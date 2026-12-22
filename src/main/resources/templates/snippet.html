@@ -496,11 +496,17 @@
             <!-- Burn After Reading Warning -->
             <p th:if="${snippetInfo.burnAfterReading}" class="notice notice-danger mb-4">This snippet will be <strong>permanently deleted</strong> after you view it. Make sure to copy the content!</p>
 
+            <!-- Only the command line tool can decrypt a paste. Loading it here would show ciphertext and use up a view -->
+            <div th:if="${snippetInfo.clientEncrypted}" class="glass rounded-xl p-6 mb-4">
+                <p class="text-base font-semibold tracking-tight mb-1">This snippet is end-to-end encrypted</p>
+                <p class="text-sm text-white/50 mb-4">It has not been loaded and no view was counted. Read it with the command line tool and the password you were given:</p>
+                <code class="text-sm text-white/80 font-mono break-all" th:text="${'tmp0 paste-get ' + snippetId + ' -p &quot;<password>&quot;'}"></code>
+            </div>
+
             <!-- Password Form (if protected) -->
             <div th:if="${snippetInfo.passwordProtected}" id="passwordForm" class="glass rounded-xl p-6 mb-4">
                 <p class="text-base font-semibold tracking-tight mb-1">This snippet is password protected</p>
-                <p th:if="${snippetInfo.clientEncrypted}" class="text-sm text-white/50 mb-4">It is end-to-end encrypted and unlocks in your browser.</p>
-                <p th:unless="${snippetInfo.clientEncrypted}" class="text-sm text-white/50 mb-4">Enter the password you were given.</p>
+                <p class="text-sm text-white/50 mb-4">Enter the password you were given.</p>
                 <div class="flex gap-2">
                     <input type="password" id="password" placeholder="Enter password"
                         class="input-modern flex-1 min-w-0 px-4 py-3 text-sm rounded-xl text-white font-mono">
@@ -512,7 +518,7 @@
             </div>
 
             <!-- Code Container -->
-            <div id="codeContainer" class="code-container rounded-xl overflow-hidden" th:classappend="${snippetInfo.passwordProtected} ? 'hidden' : ''">
+            <div id="codeContainer" class="code-container rounded-xl overflow-hidden" th:classappend="${snippetInfo.passwordProtected or snippetInfo.clientEncrypted} ? 'hidden' : ''">
                 <!-- Toolbar -->
                 <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-white/5 bg-white/[0.02]">
                     <span id="snippetTitle" class="text-xs text-white/30 font-mono" th:text="${snippetInfo.title} ?: snippetId"></span>
@@ -702,8 +708,8 @@
                 setInterval(updateCountdown, 60000);
             }
 
-            // Load content if not password protected
-            if (!snippetInfo.passwordProtected) {
+            // Load content if it can be shown right away
+            if (!snippetInfo.passwordProtected && !snippetInfo.clientEncrypted) {
                 loadSnippetContent();
             }
 

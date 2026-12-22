@@ -16,8 +16,9 @@
  */
 
 import { program } from 'commander';
-import { createReadStream, createWriteStream, readFileSync, writeFileSync, existsSync, statSync } from 'fs';
-import { basename } from 'path';
+import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'fs';
+import { tmpdir } from 'os';
+import { basename, join, resolve } from 'path';
 import crypto from 'crypto';
 
 // Dynamic imports for ESM modules
@@ -163,6 +164,43 @@ async function decryptAES256GCM(encryptedData, password, onProgress) {
 function isE2EEncrypted(data) {
     if (data.length < E2E_VERSION.length) return false;
     return data.subarray(0, E2E_VERSION.length).equals(E2E_VERSION);
+}
+
+/** Where the ciphertext of a download is kept when it could not be decrypted. */
+function keptCopyPaths(id) {
+    return [resolve(`${id}.e2e`), join(tmpdir(), `${id}.e2e`)];
+}
+
+/**
+ * Decrypts a download and hands it to write(). The server may have deleted its copy with this
+ * download, so if anything fails the ciphertext is kept and the same command can be run again.
+ */
+async function decryptAndWrite(id, encrypted, password, spinner, write) {
+    try {
+        write(await decryptAES256GCM(encrypted, password, (msg) => {
+            spinner.text = msg;
+        }));
+    } catch (error) {
+        const kept = keptCopyPaths(id).find((path) => {
+            try {
+                writeFileSync(path, encrypted, { mode: 0o600 });
+                return true;
+            } catch {
+                return false;
+            }
+        });
+        throw new Error(error.message + (kept
+            ? `\nThe encrypted data is kept in ${kept}. Run the same command again to retry without a new download.`
+            : '\nThe encrypted data could not be saved.'));
+    }
+    keptCopyPaths(id).filter(existsSync).forEach((path) => unlinkSync(path));
+}
+
+/** Stops before the download: fetching without the password can use up the only copy there is. */
+function requireDecryptionPassword(options) {
+    if (!options.password) {
+        throw new Error('This is end-to-end encrypted. Use -p "<password>" to decrypt it. Nothing was downloaded.');
+    }
 }
 
 /**
@@ -413,22 +451,41 @@ async function uploadCommand(filePathOrStdin, options) {
 async function downloadCommand(fileId, options) {
     const host = options.host || DEFAULT_HOST;
     const spinner = ora('Fetching file info...').start();
+    const write = (data) => {
+        if (options.output) {
+            writeFileSync(options.output, data);
+        }
+        spinner.succeed('Download complete!');
+        if (options.output) {
+            console.log(chalk.green(`Saved to: ${options.output}`));
+        } else {
+            // Write to stdout (for piping)
+            process.stdout.write(data);
+        }
+    };
 
     try {
+        const kept = keptCopyPaths(fileId).find(existsSync);
+        if (kept) {
+            requireDecryptionPassword(options);
+            await decryptAndWrite(fileId, readFileSync(kept), options.password, spinner, write);
+            return;
+        }
+
         // Get file info
         const infoResponse = await fetch(`${host}/api/file/${fileId}/info`);
         if (!infoResponse.ok) {
             throw new Error('File not found or expired');
         }
         const info = await infoResponse.json();
+        if (info.clientEncrypted) requireDecryptionPassword(options);
 
         spinner.text = 'Downloading...';
 
         // Download file
         const downloadResponse = await fetch(`${host}/api/file/${fileId}/download`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: options.serverPassword || '' })
+            body: new URLSearchParams({ password: options.serverPassword || '' })
         });
 
         if (!downloadResponse.ok) {
@@ -436,28 +493,12 @@ async function downloadCommand(fileId, options) {
             throw new Error(`Download failed: ${error}`);
         }
 
-        let fileData = Buffer.from(await downloadResponse.arrayBuffer());
+        const fileData = Buffer.from(await downloadResponse.arrayBuffer());
 
-        // Check if E2EE encrypted and decrypt
-        if (info.clientEncrypted && options.password) {
-            spinner.text = 'Decrypting E2EE data...';
-            fileData = await decryptAES256GCM(fileData, options.password, (msg) => {
-                spinner.text = msg;
-            });
-        } else if (info.clientEncrypted && !options.password) {
-            spinner.warn('File is E2EE encrypted. Use -p to provide decryption password.');
-            process.exit(1);
-        }
-
-        spinner.succeed('Download complete!');
-
-        // Output
-        if (options.output) {
-            writeFileSync(options.output, fileData);
-            console.log(chalk.green(`Saved to: ${options.output}`));
+        if (info.clientEncrypted) {
+            await decryptAndWrite(fileId, fileData, options.password, spinner, write);
         } else {
-            // Write to stdout (for piping)
-            process.stdout.write(fileData);
+            write(fileData);
         }
 
     } catch (error) {
@@ -780,8 +821,35 @@ async function pasteCommand(contentOrFile, options) {
 async function pasteGetCommand(pasteId, options) {
     const host = options.host || DEFAULT_HOST;
     const spinner = ora('Fetching paste...').start();
+    const write = (data) => {
+        const content = data.toString('utf-8');
+        if (options.output) {
+            writeFileSync(options.output, content);
+        }
+        spinner.succeed('Paste retrieved!');
+        if (options.output) {
+            console.log(chalk.green(`Saved to: ${options.output}`));
+        } else {
+            // Write to stdout
+            console.log(content);
+        }
+    };
 
     try {
+        const kept = keptCopyPaths(pasteId).find(existsSync);
+        if (kept) {
+            requireDecryptionPassword(options);
+            await decryptAndWrite(pasteId, readFileSync(kept), options.password, spinner, write);
+            return;
+        }
+
+        const infoResponse = await fetch(`${host}/api/snippet/${pasteId}/info`);
+        if (!infoResponse.ok) {
+            throw new Error('Paste not found or expired');
+        }
+        const info = await infoResponse.json();
+        if (info.clientEncrypted) requireDecryptionPassword(options);
+
         // Get raw content
         const params = new URLSearchParams();
         if (options.serverPassword) params.append('password', options.serverPassword);
@@ -792,34 +860,14 @@ async function pasteGetCommand(pasteId, options) {
             throw new Error('Paste not found or expired');
         }
 
-        let content = await response.text();
+        const content = await response.text();
 
-        // Check if E2EE encrypted (base64 encoded encrypted data)
-        if (options.password) {
-            spinner.text = 'Decrypting E2EE paste...';
-            try {
-                const encryptedData = Buffer.from(content, 'base64');
-                if (isE2EEncrypted(encryptedData)) {
-                    const decrypted = await decryptAES256GCM(encryptedData, options.password, (msg) => {
-                        spinner.text = msg;
-                    });
-                    content = decrypted.toString('utf-8');
-                }
-            } catch (e) {
-                spinner.fail(e.message);
-                process.exit(1);
-            }
-        }
-
-        spinner.succeed('Paste retrieved!');
-
-        // Output
-        if (options.output) {
-            writeFileSync(options.output, content);
-            console.log(chalk.green(`Saved to: ${options.output}`));
+        // Encrypted pastes are sent as base64
+        const encryptedData = Buffer.from(content, 'base64');
+        if (options.password && isE2EEncrypted(encryptedData)) {
+            await decryptAndWrite(pasteId, encryptedData, options.password, spinner, write);
         } else {
-            // Write to stdout
-            console.log(content);
+            write(content);
         }
 
     } catch (error) {

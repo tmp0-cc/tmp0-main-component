@@ -29,6 +29,8 @@ public class SnippetService {
     private final AnalyticsService analyticsService;
 
     private static final int MAX_LINES = 10000;
+    private static final String E2E_HEADER_BASE64 = "RTJFA"; // "E2E\x01", as far as base64 fixes it without the salt
+    private static final int E2E_MIN_BASE64_LENGTH = 64; // header, salt, IV and GCM tag: 48 bytes
     private static final int MAX_CHARS = 500000; // 500KB per snippet (increased for API users)
     private static final long MAX_TOTAL_STORAGE_CHARS = 100_000_000L; // 100MB total for all snippets
     private static final int MAX_PASSWORD_BYTES = 72;
@@ -118,6 +120,14 @@ public class SnippetService {
 
         if (content == null || content.isEmpty()) {
             return new SnippetCreateResponse(false, "Content is empty", null, null, null);
+        }
+
+        // The client sets the flag and it changes how the paste is checked and shown, so it has to
+        // look true. Like the check for files, this reads only the public header.
+        if (request.clientEncrypted()
+                && (content.length() < E2E_MIN_BASE64_LENGTH || !content.startsWith(E2E_HEADER_BASE64))) {
+            return new SnippetCreateResponse(false,
+                    "This paste is marked as end-to-end encrypted, but it is not in the tmp0 E2E format", null, null, null);
         }
 
         int charCount = content.length();

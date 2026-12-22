@@ -1,9 +1,9 @@
 # tmp0.cc Visibility Matrix
 
-> Version 1.0 | February 2026
+> Version 1.1 | December 2026
 > Classification: Public
 
-This document provides complete transparency about what data tmp0.cc can and cannot access across different encryption modes.
+This document provides complete transparency about what data tmp0.cc can and cannot access across different encryption modes. It is about files; pastes are stored as sent, unless the command line tool encrypted them.
 
 ---
 
@@ -13,11 +13,12 @@ This document provides complete transparency about what data tmp0.cc can and can
 |-----------|:------------:|:----------------:|:---------:|
 | File content | ✅ Can see | ⚠️ Can decrypt | ❌ Cannot see |
 | File name | ✅ Can see | ✅ Can see | ✅ Can see |
-| File size | ✅ Can see | ✅ Can see | ⚠️ Padded size |
-| File type (MIME) | ✅ Can see | ✅ Can see | ❌ Cannot see |
+| File size | ✅ Can see | ✅ Can see | ✅ Exact size (ciphertext is 48 bytes longer) |
+| File type (MIME) | ✅ Can see | ✅ Can see | ⚠️ Not from the content, but the file name usually shows it |
+| Note | ✅ Can see | ✅ Can see | ✅ Can see |
 | Password | N/A | ✅ Hash stored | ❌ Never sent |
-| IP address | ❌ Not stored | ❌ Not stored | ❌ Not stored |
-| User identity | ❌ Not collected | ❌ Not collected | ❌ Not collected |
+| IP address | ⚠️ Keyed hash, in memory only | ⚠️ Keyed hash, in memory only | ⚠️ Keyed hash, in memory only |
+| User identity | ⚠️ Only with Discord login | ⚠️ Only with Discord login | ⚠️ Only with Discord login |
 
 **Legend:**
 - ✅ Can see/access
@@ -71,10 +72,16 @@ User File → [Argon2id+AES-256-GCM] → [TLS] → Server stores → Store
 | Original filename | ✅ Yes | Server + link holder | Until expiry | Download filename |
 | File size | ✅ Yes | Server + link holder | Until expiry | Storage management |
 | Content type | ✅ Yes | Server + link holder | Until expiry | Browser handling |
+| Note | ✅ Yes, if written | Server + link holder | Until expiry | Shown on the download page |
+| Keyed hash of the Discord ID | ⚠️ Only if logged in | Server only | Until expiry | Lists the file in the dashboard |
 | Upload timestamp | ✅ Yes | Server only | Until expiry | Expiration calculation |
 | Expiry timestamp | ✅ Yes | Server + link holder | Until expiry | User information |
 | Download count | ✅ Yes | Server + link holder | Until expiry | Statistics |
-| Delete token | ✅ Yes | Uploader only | Until expiry | Deletion authorization |
+| Delete token | ✅ Yes | Server + uploader | Until expiry | Deletion authorization |
+
+All of this is stored readable in every mode. End-to-end encryption covers the content only. File size is
+not padded: the E2EE format adds exactly 48 bytes (version 4, salt 16, IV 12, GCM tag 16), so the original
+size is known and can itself be identifying.
 
 ---
 
@@ -82,27 +89,37 @@ User File → [Argon2id+AES-256-GCM] → [TLS] → Server stores → Store
 
 | Data Point | Collected | Stored | Notes |
 |------------|-----------|--------|-------|
-| IP Address | ✅ Processed | ❌ Never stored | Only hashed temporarily for rate limiting |
-| Email | ❌ Never | N/A | No account system |
-| Name | ❌ Never | N/A | No account system |
+| IP Address | ✅ Processed | ❌ Not in the database | Kept in memory as a keyed hash, see below |
+| Discord account | ⚠️ Only if you log in | ⚠️ Keyed hash of the ID, username, first and last login | Optional; deleted on request or after 12 months without a login |
+| Email | ❌ Never | N/A | Not requested from Discord either |
 | Browser fingerprint | ❌ Never | N/A | No fingerprinting |
 | Cookies (tracking) | ❌ Never | N/A | No tracking cookies |
-| User agent | ⚠️ In logs | ⚠️ Temporary | Standard web server logging, rotated |
+| User agent | ⚠️ Read | ❌ Not stored | Tells automated requests from browsers; there is no web access log |
 
 #### IP Address Handling
 
 ```
-Request IP → SHA-256 Hash → Rate Limit Check → Hash Discarded
-                               ↓
-                    In-memory cache only
-                    (not written to database)
+Request IP → HMAC-SHA256 with a server secret → in-memory caches only (gone after a restart)
+                                                    ├── Rate limits and failed attempts (minutes to hours)
+                                                    ├── Abuse score and blocks (blocks set by the team can last longer)
+                                                    └── Bot recognition (at most 24 hours)
 ```
+
+**Bot recognition links uploads to that hash.** For a client that uploaded something or did something
+suspicious, the hash is linked for at most 24 hours to its recent uploads (ID, size, content fingerprint;
+for E2EE files the size alone) and to failed or refused requests. The team sees this under a
+pseudonym, never the address, and can block the hash or remove the uploads. See `BotPatternService.java`.
+
+The operational log notes the first ten characters of the hash with each upload.
+
+A keyed hash is a pseudonym, not anonymity: while it exists, requests from the same address can be
+recognised as such.
 
 **We explicitly do NOT:**
 - Store raw IP addresses
-- Link IPs to file uploads
-- Create user profiles
-- Track users across sessions
+- Write the hash of an address to the database
+- Link files to a person, unless they log in with Discord
+- Use tracking cookies or third-party analytics
 
 ---
 
@@ -127,7 +144,10 @@ Request IP → SHA-256 Hash → Rate Limit Check → Hash Discarded
 | Operation type | Public | UPLOAD/DOWNLOAD/DELETE |
 | Timestamp | Public | Event time |
 | Content hash | Public | SHA-256 of encrypted blob |
-| Metadata hash | Public | SHA-256 of metadata fields |
+| File ID | Whoever asks for that ID | Stored with the entry |
+| File size | Public | Size of the stored file |
+| Encrypted in the browser or CLI | Public | Yes or no |
+| Metadata hash | Not published | SHA-256 of metadata fields |
 | Entry hash | Public | Chain verification hash |
 | Previous hash | Public | Link to previous entry |
 | Signature | Public | HMAC-SHA256 of entry |
@@ -165,7 +185,7 @@ Request IP → SHA-256 Hash → Rate Limit Check → Hash Discarded
 | Trust Requirement | Plain | Server-Encrypted | E2EE |
 |-------------------|-------|------------------|------|
 | Trust server with content | ✅ Required | ✅ Required | ❌ Not required |
-| Trust server with metadata | ✅ Required | ✅ Required | ⚠️ Limited metadata |
+| Trust server with metadata | ✅ Required | ✅ Required | ✅ Required (name, size, note) |
 | Trust TLS implementation | ✅ Required | ✅ Required | ⚠️ For metadata only |
 | Trust client crypto | N/A | N/A | ✅ Required |
 | Trust server crypto | ✅ At-rest only | ✅ Full | ✅ At-rest layer only |
@@ -177,12 +197,12 @@ Request IP → SHA-256 Hash → Rate Limit Check → Hash Discarded
 ### Even with Full Database & File System Access
 
 1. **Read E2EE file contents** — No key material available
-2. **Identify who uploaded what** — No user identifiers stored
-3. **Link uploads to IP addresses** — IPs only hashed for rate limiting, then discarded
+2. **Name the uploader** — Without a Discord login, no identifier is stored with a file; with one, a keyed hash of the Discord ID and the username are
+3. **Link uploads to IP addresses from the database** — Only the running server links uploads to a keyed hash, in memory and for at most 24 hours
 4. **Recover E2EE passwords** — Password never transmitted to server
 5. **Provide decrypted E2EE files to law enforcement** — Mathematically impossible
-6. **Track users across sessions** — No persistent identifiers
-7. **See E2EE file types** — MIME type inside encrypted envelope
+6. **Track visitors who do not log in** — No persistent identifiers
+7. **Verify E2EE file types** — Only the file name hints at them
 8. **Modify files undetected** — GCM authentication tags + transparency log
 
 ### With Root Server Access
@@ -192,7 +212,7 @@ Request IP → SHA-256 Hash → Rate Limit Check → Hash Discarded
 | Read current files | ✅ Possible | ⚠️ Need env key | ❌ Impossible |
 | Read historical files | ❌ Deleted | ❌ Deleted | ❌ Impossible |
 | Intercept new uploads | ✅ Possible | ✅ Possible | ❌ Pre-encrypted |
-| Identify uploaders | ❌ No data | ❌ No data | ❌ No data |
+| Identify uploaders | ⚠️ Discord login, or recent uploads per address hash in memory | ⚠️ Same | ⚠️ Same |
 | Forge transparency log | ⚠️ Detectable | ⚠️ Detectable | ⚠️ Detectable |
 
 ---
@@ -201,23 +221,24 @@ Request IP → SHA-256 Hash → Rate Limit Check → Hash Discarded
 
 ### Data We Collect
 - File content (encrypted at rest)
-- File metadata (name, size, type, timestamps)
+- File metadata (name, size, type, note, timestamps)
 - Cryptographic hashes (for blocklist, transparency)
 - BCrypt password hashes (server-encrypted mode only)
+- Keyed hashes of IP addresses, in memory only: rate limiting, abuse protection, bot recognition
+- With a Discord login: keyed hash of the ID, username, first and last login
+- Usage statistics without any client identifier (kind of event, time, size, a short label)
 
 ### Data We Explicitly Do NOT Collect
-- IP addresses (beyond temporary rate limiting)
+- IP addresses in readable form
 - Email addresses
-- Account credentials
+- Passwords of accounts (the login runs at Discord)
 - Browser fingerprints
 - Tracking cookies
 - Geographic location
 - Referrer URLs
-- User behavior patterns
 
 ### Data We Cannot Access (E2EE mode)
 - File content
-- File type
 - Original file structure
 - Password or derived key
 
@@ -227,7 +248,7 @@ Request IP → SHA-256 Hash → Rate Limit Check → Hash Discarded
 
 ### How to Verify These Claims
 
-1. **Transparency Log**: Query `/api/v1/transparency/entries` to see log structure
+1. **Transparency Log**: Query `/api/v1/transparency/public-log` to see log structure
 2. **Crypto Manifest**: Check `/api/v1/crypto/manifest` for algorithm details
 3. **Signed Tree Head**: Verify at `/api/v1/transparency/sth`
 4. **Source Code**: Review FileEncryptionService.java and crypto.js
@@ -237,7 +258,7 @@ Request IP → SHA-256 Hash → Rate Limit Check → Hash Discarded
 
 For any file, retrieve its security status:
 ```
-GET /api/v1/crypto/badge/{fileId}
+GET /api/v1/crypto/manifest/{fileId}
 ```
 
 Returns:
@@ -253,9 +274,10 @@ Returns:
 | Question | Answer |
 |----------|--------|
 | Can tmp0.cc read my E2EE files? | **No** — Password never leaves your browser |
-| Does tmp0.cc store my IP? | **No** — Only temporary hash for rate limiting |
-| Can tmp0.cc identify me? | **No** — No accounts, no PII collected |
-| Can tmp0.cc comply with data requests? | **Limited** — E2EE files cannot be decrypted |
+| Does tmp0.cc store my IP? | **Not in the database** — A keyed hash is held in memory for rate limiting, abuse protection and bot recognition |
+| Can tmp0.cc identify me? | **Not by name** without a login — With a Discord login, uploads are linked to a keyed hash of your ID and your username |
+| Can tmp0.cc see the name and size of my E2EE file? | **Yes** — Name, exact size and note are readable |
+| Can tmp0.cc comply with data requests? | **Limited** — Metadata yes, E2EE content no |
 | Can files be modified without detection? | **No** — GCM tags + Merkle tree prevent tampering |
 | Can I verify tmp0.cc's claims? | **Yes** — Public transparency log + crypto manifest |
 
@@ -266,3 +288,4 @@ Returns:
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0 | 2026-02 | Initial visibility matrix |
+| 1.1 | 2026-12 | Corrected: E2EE file size is exact, not padded; name and note are readable; what hashed addresses are used for, including bot recognition; optional Discord login; endpoint names |
