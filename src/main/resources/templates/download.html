@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title th:text="${fileInfo != null && fileInfo.fileName != null ? fileInfo.fileName + ' - tmp0.cc' : 'Download - tmp0.cc'}">Download - tmp0.cc</title>
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="Secure file download from tmp0.cc - Privacy-focused temporary file sharing.">
+    <meta name="robots" content="noindex, nofollow">
+
+    <!-- Open Graph Meta Tags for Discord/Social Media Previews -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="tmp0.cc">
+    <meta property="og:url" th:content="${'https://tmp0.cc/d/' + fileId}">
+    <meta property="og:title" th:content="${fileInfo != null && fileInfo.fileName != null ? fileInfo.fileName : 'File Download'}">
+    <!-- Note truncated to 150 chars for social media previews -->
+    <meta property="og:description" th:if="${fileInfo != null && fileInfo.available}"
+          th:content="${fileInfo.note != null && !fileInfo.note.isEmpty() ? (fileInfo.note.length() > 150 ? fileInfo.note.substring(0, 150) + '...' : fileInfo.note) : (fileInfo.fileSize != null ? #numbers.formatDecimal(fileInfo.fileSize / 1048576.0, 1, 1) + ' MB - Shared via tmp0.cc' : 'Shared via tmp0.cc - Secure temporary file sharing')}">
+    <meta property="og:description" th:unless="${fileInfo != null && fileInfo.available}"
+          content="File not available or expired">
+
+    <!-- Image preview for non-password-protected image files (not for burn-after-reading) -->
+    <!-- Uses both contentType and detectedMimeType to handle cases where clients send wrong MIME type -->
+    <th:block th:if="${isPreviewableImage}">
+        <meta property="og:image" th:content="${'https://tmp0.cc/api/file/' + fileId + '/preview'}">
+        <meta property="og:image:type" th:content="${imageMimeType}">
+        <meta property="og:image:alt" th:content="${fileInfo.fileName}">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:image" th:content="${'https://tmp0.cc/api/file/' + fileId + '/preview'}">
+    </th:block>
+    <meta th:unless="${isPreviewableImage}" name="twitter:card" content="summary">
+    <meta name="twitter:title" th:content="${fileInfo != null && fileInfo.fileName != null ? fileInfo.fileName : 'File Download'}">
+    <!-- Note truncated to 150 chars for social media previews -->
+    <meta name="twitter:description" th:if="${fileInfo != null && fileInfo.available}"
+          th:content="${fileInfo.note != null && !fileInfo.note.isEmpty() ? (fileInfo.note.length() > 150 ? fileInfo.note.substring(0, 150) + '...' : fileInfo.note) : 'Shared via tmp0.cc'}"
+    >
+    <meta name="twitter:description" th:unless="${fileInfo != null && fileInfo.available}"
+          content="File not available or expired">
+
+    <!-- Critical CSS -->
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <!-- Font Awesome - only solid icons -->
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/solid.min.css">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/fontawesome.min.css">
+    <!-- Fonts -->
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <style th:attr="nonce=${cspNonce}">
+/* Custom Scrollbar - Webkit (Chrome, Safari, Edge) */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        /* Firefox */
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+        }
+        /* Modal scroll container */
+        .modal-scroll {
+            scrollbar-gutter: stable;
+        }
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+    </style>
+    <!-- Last in head so utilities win over the rules above, as they did when the Tailwind
+         script injected its styles at runtime. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+    <main class="flex-1 flex flex-col justify-center items-center text-center px-6 relative z-10">
+        <a href="/" class="home-link mb-10" aria-label="tmp0.cc start page" th:insert="~{fragments/modals :: mark}"></a>
+        <div th:if="${fileInfo.available}" class="w-full max-w-md fade-in">
+            <div class="glass rounded-2xl p-6">
+                <!-- Image Preview (only for non-password-protected image files) -->
+                <div id="imagePreviewContainer" class="hidden mb-5">
+                    <div class="rounded-xl overflow-hidden bg-black/30 border border-white/10">
+                        <img id="imagePreview" src="" alt="Preview" class="w-full h-auto max-h-80 object-contain hidden">
+                        <div id="previewLoading" class="flex items-center justify-center py-12">
+                            <i class="fa-solid fa-spinner fa-spin text-white/30 text-lg"></i>
+                            <span class="ml-3 text-sm text-white/40">Loading preview...</span>
+                        </div>
+                        <div id="previewError" class="hidden flex items-center justify-center py-12">
+                            <i class="fa-solid fa-image text-white/20 text-lg"></i>
+                            <span class="ml-3 text-sm text-white/40">Preview unavailable</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 mb-4 pb-4 border-b border-white/5">
+                    <div class="w-14 h-14 rounded-xl bg-white/5 flex items-center justify-center flex-shrink-0">
+                        <i id="fileTypeIcon" class="fa-solid fa-file text-xl opacity-40"></i>
+                    </div>
+                    <div class="text-left min-w-0 flex-1">
+                        <p id="fileName" class="text-sm font-medium break-all" th:text="${fileInfo.fileName}">filename.ext</p>
+                        <p class="text-xs text-white/40 mt-1" th:text="${#numbers.formatDecimal(fileInfo.fileSize / 1048576.0, 1, 1) + ' MB'}">0 MB</p>
+                    </div>
+                </div>
+                <div id="expirationInfo" class="mb-4 pb-4 border-b border-white/5">
+                    <div class="flex items-center justify-center gap-2 text-white/40">
+                        <span class="text-xs">Expires in <span id="countdown" class="font-medium text-white/60">--</span></span>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between mb-6 pb-4 border-b border-white/5">
+                    <div class="flex gap-4">
+                        <div class="flex items-center gap-1.5 text-white/40">
+                            <span class="text-xs" th:text="${fileInfo.viewCount}">0</span>
+                            <span class="text-xs">views</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-white/40">
+                            <span class="text-xs" th:text="${fileInfo.downloadCount}">0</span>
+                            <span th:if="${fileInfo.maxDownloads}" class="text-xs" th:text="'/ ' + ${fileInfo.maxDownloads}"></span>
+                            <span class="text-xs">downloads</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <!-- Virus Scan Status Icon -->
+                        <div id="scanStatus" class="relative group cursor-help"
+                             th:data-status="${fileInfo.scanStatus}"
+                             th:data-message="${fileInfo.scanMessage}"
+                             th:data-e2ee="${fileInfo.clientEncrypted}">
+                            <!-- Single icon with dynamic classes - special case for E2EE -->
+                            <i class="fa-solid text-sm"
+                               th:class="${fileInfo.clientEncrypted && fileInfo.scanStatus == 'SKIPPED'} ? 'fa-solid fa-lock text-sm text-white/70' : (${fileInfo.scanStatus == 'CLEAN'} ? 'fa-solid fa-shield-halved text-sm text-emerald-400' : (${fileInfo.scanStatus == 'INFECTED'} ? 'fa-solid fa-shield-virus text-sm text-red-400' : (${fileInfo.scanStatus == 'PENDING'} ? 'fa-solid fa-shield text-sm text-white/30 animate-pulse' : 'fa-solid fa-shield-halved text-sm text-white/30')))"></i>
+                            <!-- Tooltip -->
+                            <div class="scan-tooltip absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2
+                                        rounded-lg text-xs whitespace-nowrap opacity-0 invisible
+                                        group-hover:opacity-100 group-hover:visible transition-all duration-200
+                                        pointer-events-none z-50"
+                                 th:classappend="${fileInfo.clientEncrypted && fileInfo.scanStatus == 'SKIPPED'} ? 'bg-white/10 border border-white/20 text-white/70' : (${fileInfo.scanStatus == 'CLEAN'} ? 'bg-emerald-500/20 border border-emerald-500/30 text-emerald-300' : (${fileInfo.scanStatus == 'INFECTED'} ? 'bg-red-500/20 border border-red-500/30 text-red-300' : 'bg-white/10 border border-white/20 text-white/70'))">
+                                <span th:text="${fileInfo.scanMessage} ?: 'Scan status unknown'">Scan status</span>
+                                <div class="absolute top-full left-1/2 -translate-x-1/2 -mt-px border-4 border-transparent"
+                                     th:classappend="${fileInfo.clientEncrypted && fileInfo.scanStatus == 'SKIPPED'} ? 'border-t-white/20' : (${fileInfo.scanStatus == 'CLEAN'} ? 'border-t-emerald-500/30' : (${fileInfo.scanStatus == 'INFECTED'} ? 'border-t-red-500/30' : 'border-t-white/20'))"></div>
+                            </div>
+                        </div>
+                        <button id="reportBtn" class="text-white/30 hover:text-red-400 transition-colors" title="Report this file">
+                            <i class="fa-solid fa-flag text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+                <div th:if="${fileInfo.note}" class="notice mb-6">
+                    <p class="text-xs text-white/40 mb-1">Note from sender</p>
+                    <p class="text-sm text-white/70" th:text="${fileInfo.note}"></p>
+                </div>
+                <p th:if="${fileInfo.burnAfterReading}" class="notice notice-danger mb-4">This file is deleted the moment you download it &mdash; make sure to save it.</p>
+                <div th:if="${fileInfo.passwordRequired}">
+                    <p class="text-xs text-white/40 mb-3" th:text="${fileInfo.clientEncrypted} ? 'Encrypted by the sender. Enter the password to decrypt it in your browser.' : 'This file is password protected.'">This file is password protected.</p>
+                    <div class="flex gap-2">
+                        <input type="password" id="password" placeholder="Enter password"
+                            class="input-modern flex-1 min-w-0 px-4 py-3 text-sm rounded-xl text-white">
+                        <button id="downloadBtn" class="btn-primary px-6 py-3 text-black rounded-full" title="Download">
+                            <i class="fa-solid fa-download"></i>
+                        </button>
+                    </div>
+                </div>
+                <div th:unless="${fileInfo.passwordRequired}">
+                    <button id="downloadBtnDirect" class="btn-primary w-full px-6 py-3 text-sm font-semibold text-black rounded-full">
+                        Download
+                    </button>
+                </div>
+                <p id="scanHold" class="hidden mt-3 text-xs text-white/50 bg-white/5 rounded-lg py-2 px-3 break-words" role="status"></p>
+                <div id="downloadProgress" class="hidden mt-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <p id="downloadProgressStatus" class="text-xs text-white/60">Downloading...</p>
+                        <p id="downloadProgressText" class="text-xs text-white/30"></p>
+                    </div>
+                    <div class="h-1 bg-white/5 rounded-full overflow-hidden">
+                        <div id="downloadProgressFill" class="h-full bg-white rounded-full transition-all duration-300 w-initial"></div>
+                    </div>
+                    <div class="flex justify-between items-center mt-2">
+                        <p id="downloadProgressBytes" class="text-xs text-white/30"></p>
+                        <p id="downloadProgressSpeed" class="text-xs text-white/30"></p>
+                    </div>
+                </div>
+                <p id="errorMessage" class="hidden mt-3 text-xs text-red-400 bg-red-500/10 rounded-lg py-2 px-3 break-words"></p>
+                <div id="integrityResult" class="hidden mt-3 p-3 rounded-xl bg-white/[0.04]">
+                    <div class="flex items-center gap-1.5">
+                        <i id="integrityIcon" class="fa-solid fa-spinner fa-spin text-[10px] text-white/30"></i>
+                        <span id="integrityText" class="text-[10px] text-white/40">Verifying file integrity...</span>
+                    </div>
+                </div>
+                <p class="mt-5 text-[11px] text-white/20 leading-relaxed">Files are uploaded by third parties. Open downloads at your own discretion.</p>
+            </div>
+        </div>
+        <div th:unless="${fileInfo.available}" class="w-full max-w-md fade-in">
+            <h1 class="text-3xl font-semibold leading-tight tracking-tight mb-3">File unavailable</h1>
+            <p class="text-sm text-white/40 mb-8 break-words" th:text="${fileInfo.message}">This file is no longer available.</p>
+            <a href="/" class="btn-primary inline-block px-6 py-3 text-sm font-semibold text-black rounded-full">Share a file</a>
+        </div>
+    </main>
+    <footer th:replace="~{fragments/modals :: footer}"></footer>
+    <div id="reportModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" id="reportModalBackdrop"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm mx-4">
+            <div class="glass rounded-2xl p-6 relative">
+                <button id="closeReportBtn" class="modal-close" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+                <h3 class="text-lg font-semibold tracking-tight mb-2 beside-close">Report this file</h3>
+                <p class="text-xs text-white/50 mb-4">If you believe this file violates our terms of service or contains illegal content, please contact us:</p>
+                <div class="space-y-3">
+                    <a href="mailto:abuse@tmp0.cc" class="block p-3 rounded-xl link-row text-left"><p class="text-sm font-semibold">Abuse Report</p><p class="text-xs text-white/50">abuse@tmp0.cc</p></a>
+                    <a href="mailto:legal@tmp0.cc" class="block p-3 rounded-xl link-row text-left"><p class="text-sm font-semibold">Legal</p><p class="text-xs text-white/50">legal@tmp0.cc</p></a>
+                    <a href="mailto:privacy@tmp0.cc" class="block p-3 rounded-xl link-row text-left"><p class="text-sm font-semibold">Privacy Concern</p><p class="text-xs text-white/50">privacy@tmp0.cc</p></a>
+                </div>
+                <p class="text-xs text-white/30 mt-4 text-center">Please include the file link in your report.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div th:replace="~{fragments/modals :: modals}"></div>
+    <script th:replace="~{fragments/modals :: modalScript}" th:attr="nonce=${cspNonce}"></script>
+
+    <script src="/vendor/argon2-browser/1.18.0/argon2-bundled.min.js" th:attr="nonce=${cspNonce}"></script>
+    <script src="/js/crypto.js?v=2" th:attr="nonce=${cspNonce}"></script>
+    <script th:inline="javascript" th:attr="nonce=${cspNonce}">
+        const fileId = /*[[${fileId}]]*/ '';
+        const isClientEncrypted = /*[[${fileInfo.clientEncrypted}]]*/ false;
+        const fileName = /*[[${fileInfo.fileName}]]*/ '';
+        const fileSize = /*[[${fileInfo.fileSize}]]*/ 0;
+        const expiresAt = /*[[${fileInfo.expiresAt != null ? fileInfo.expiresAt.toString() : null}]]*/ null;
+        const scanStatus = /*[[${fileInfo.scanStatus}]]*/ 'PENDING';
+        const scanMessage = /*[[${fileInfo.scanMessage}]]*/ 'Scan in progress...';
+        const contentType = /*[[${fileInfo.contentType}]]*/ '';
+        const passwordRequired = /*[[${fileInfo.passwordRequired}]]*/ false;
+        const burnAfterReading = /*[[${fileInfo.burnAfterReading}]]*/ false;
+        const maxDownloads = /*[[${fileInfo.maxDownloads}]]*/ null;
+    </script>
+    <script src="/js/download.js?v=5" th:attr="nonce=${cspNonce}"></script>
+    <script th:attr="nonce=${cspNonce}">
+        // File type icon mapping
+        function getFileTypeIcon(fileName) {
+            if (!fileName) return 'fa-file';
+            const ext = fileName.split('.').pop().toLowerCase();
+            const iconMap = {
+                // Images
+                'jpg': 'fa-file-image', 'jpeg': 'fa-file-image', 'png': 'fa-file-image',
+                'gif': 'fa-file-image', 'webp': 'fa-file-image', 'svg': 'fa-file-image',
+                'bmp': 'fa-file-image', 'ico': 'fa-file-image',
+                // Documents
+                'pdf': 'fa-file-pdf', 'doc': 'fa-file-word', 'docx': 'fa-file-word',
+                'xls': 'fa-file-excel', 'xlsx': 'fa-file-excel',
+                'ppt': 'fa-file-powerpoint', 'pptx': 'fa-file-powerpoint',
+                'txt': 'fa-file-lines', 'rtf': 'fa-file-lines',
+                // Code
+                'js': 'fa-file-code', 'ts': 'fa-file-code', 'py': 'fa-file-code',
+                'java': 'fa-file-code', 'cpp': 'fa-file-code', 'c': 'fa-file-code',
+                'html': 'fa-file-code', 'css': 'fa-file-code', 'json': 'fa-file-code',
+                'xml': 'fa-file-code', 'sql': 'fa-file-code', 'php': 'fa-file-code',
+                // Archives
+                'zip': 'fa-file-zipper', 'rar': 'fa-file-zipper', '7z': 'fa-file-zipper',
+                'tar': 'fa-file-zipper', 'gz': 'fa-file-zipper',
+                // Audio
+                'mp3': 'fa-file-audio', 'wav': 'fa-file-audio', 'ogg': 'fa-file-audio',
+                'flac': 'fa-file-audio', 'aac': 'fa-file-audio', 'm4a': 'fa-file-audio',
+                // Video
+                'mp4': 'fa-file-video', 'avi': 'fa-file-video', 'mkv': 'fa-file-video',
+                'mov': 'fa-file-video', 'wmv': 'fa-file-video', 'webm': 'fa-file-video'
+            };
+            return iconMap[ext] || 'fa-file';
+        }
+        // Set file type icon
+        const fileTypeIcon = document.getElementById('fileTypeIcon');
+        if (fileTypeIcon && fileName) {
+            fileTypeIcon.className = `fa-solid ${getFileTypeIcon(fileName)} text-xl opacity-40`;
+        }
+        // Expiration countdown
+        function updateCountdown() {
+            const countdownEl = document.getElementById('countdown');
+            const expirationInfo = document.getElementById('expirationInfo');
+            if (!expiresAt || !countdownEl) {
+                if (expirationInfo) expirationInfo.style.display = 'none';
+                return;
+            }
+            const expiresDate = new Date(expiresAt);
+            const now = new Date();
+            const diff = expiresDate - now;
+            if (diff <= 0) {
+                countdownEl.textContent = 'Expired';
+                countdownEl.classList.add('text-red-400');
+                return;
+            }
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+            let timeStr = '';
+            if (days > 0) {
+                timeStr = `${days}d ${hours}h`;
+            } else if (hours > 0) {
+                timeStr = `${hours}h ${minutes}m`;
+            } else if (minutes > 0) {
+                timeStr = `${minutes}m ${seconds}s`;
+            } else {
+                timeStr = `${seconds}s`;
+            }
+            countdownEl.textContent = timeStr;
+            // Color based on urgency
+            if (diff < 60 * 60 * 1000) { // Less than 1 hour
+                countdownEl.classList.add('text-red-400');
+            } else if (diff < 24 * 60 * 60 * 1000) { // Less than 1 day
+                countdownEl.classList.add('text-yellow-400');
+            }
+        }
+        // Start countdown
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+        function openReportModal() {
+            document.getElementById('reportModal').classList.remove('hidden');
+        }
+        function closeReportModal() {
+            document.getElementById('reportModal').classList.add('hidden');
+        }
+
+        // Copy file hash to clipboard
+        document.getElementById('reportBtn')?.addEventListener('click', openReportModal);
+        document.getElementById('reportModalBackdrop')?.addEventListener('click', closeReportModal);
+        document.getElementById('closeReportBtn')?.addEventListener('click', closeReportModal);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeReportModal();
+        });
+
+        // Auto-refresh scan status if pending
+        function updateScanStatusUI(status, message, isE2EE = false) {
+            const container = document.getElementById('scanStatus');
+            if (!container) return;
+
+            // Check if E2EE from data attribute if not provided
+            if (!isE2EE && container.dataset.e2ee === 'true') {
+                isE2EE = true;
+            }
+
+            // Update data attributes
+            container.dataset.status = status;
+            container.dataset.message = message;
+
+            // Get existing icon
+            const oldIcon = container.querySelector('i.fa-solid');
+
+            // Create new icon based on status
+            const newIcon = document.createElement('i');
+            newIcon.className = 'fa-solid text-sm';
+
+            // Special case: E2EE files with SKIPPED status
+            const isE2EESkipped = isE2EE && status === 'SKIPPED';
+
+            switch (status) {
+                case 'CLEAN':
+                    newIcon.classList.add('fa-shield-halved', 'text-emerald-400');
+                    break;
+                case 'INFECTED':
+                    newIcon.classList.add('fa-shield-virus', 'text-red-400');
+                    break;
+                case 'PENDING':
+                    newIcon.classList.add('fa-shield', 'text-white/30', 'animate-pulse');
+                    break;
+                case 'SKIPPED':
+                    if (isE2EESkipped) {
+                        newIcon.classList.add('fa-lock', 'text-white/70');
+                    } else {
+                        newIcon.classList.add('fa-shield-halved', 'text-white/30');
+                    }
+                    break;
+                default: // ERROR
+                    newIcon.classList.add('fa-shield-halved', 'text-white/30');
+            }
+
+            // Update tooltip
+            const tooltip = container.querySelector('.scan-tooltip');
+            if (tooltip) {
+                const tooltipText = tooltip.querySelector('span');
+                if (tooltipText) tooltipText.textContent = message;
+
+                // Update tooltip colors
+                tooltip.className = 'scan-tooltip absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 ' +
+                    'rounded-lg text-xs whitespace-nowrap opacity-0 invisible ' +
+                    'group-hover:opacity-100 group-hover:visible transition-all duration-200 ' +
+                    'pointer-events-none z-50 ';
+
+                const arrow = tooltip.querySelector('div');
+                if (arrow) {
+                    arrow.className = 'absolute top-full left-1/2 -translate-x-1/2 -mt-px border-4 border-transparent ';
+                }
+
+                if (isE2EESkipped) {
+                    tooltip.classList.add('bg-white/10', 'border', 'border-white/20', 'text-white/70');
+                    if (arrow) arrow.classList.add('border-t-white/20');
+                } else if (status === 'CLEAN') {
+                    tooltip.classList.add('bg-emerald-500/20', 'border', 'border-emerald-500/30', 'text-emerald-300');
+                    if (arrow) arrow.classList.add('border-t-emerald-500/30');
+                } else if (status === 'INFECTED') {
+                    tooltip.classList.add('bg-red-500/20', 'border', 'border-red-500/30', 'text-red-300');
+                    if (arrow) arrow.classList.add('border-t-red-500/30');
+                } else {
+                    tooltip.classList.add('bg-white/10', 'border', 'border-white/20', 'text-white/70');
+                    if (arrow) arrow.classList.add('border-t-white/20');
+                }
+            }
+
+            // Replace icon
+            if (oldIcon) oldIcon.replaceWith(newIcon);
+        }
+
+        // The server refuses the download until the scan has a verdict, so the buttons wait too.
+        function isScanOpen(status) {
+            return status === 'PENDING' || status === 'ERROR';
+        }
+
+        function setScanHold(status) {
+            const hold = document.getElementById('scanHold');
+            if (!hold) return;
+            hold.textContent = status === 'ERROR'
+                ? 'The virus scan could not be completed yet. The download becomes available as soon as it succeeds.'
+                : 'Checking this file for viruses. The download becomes available in a moment.';
+            hold.classList.toggle('hidden', !isScanOpen(status));
+            for (const id of ['downloadBtn', 'downloadBtnDirect']) {
+                const button = document.getElementById(id);
+                if (button) button.disabled = isScanOpen(status);
+            }
+        }
+
+        // Poll until the scan has a verdict. A failed scan stays in the loop because the server retries it.
+        if (isScanOpen(scanStatus)) {
+            setScanHold(scanStatus);
+            let lastScanStatus = scanStatus;
+            const pollInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/api/file/${fileId}/info`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.scanStatus && data.scanStatus !== lastScanStatus) {
+                            lastScanStatus = data.scanStatus;
+                            updateScanStatusUI(data.scanStatus, data.scanMessage);
+                            setScanHold(data.scanStatus);
+                            if (!isScanOpen(data.scanStatus)) {
+                                clearInterval(pollInterval);
+                                loadImagePreview();
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.error('Failed to check scan status:', e);
+                }
+            }, 3000); // Check every 3 seconds
+
+            // Stop polling after 10 minutes
+            setTimeout(() => {
+                clearInterval(pollInterval);
+                if (isScanOpen(lastScanStatus)) {
+                    document.getElementById('scanHold').textContent =
+                        'The virus scan is taking longer than usual. Reload this page to check again.';
+                }
+            }, 600000);
+        }
+
+        // Image preview functionality
+        function isPreviewableImage(contentType, fileName) {
+            // Check by content type
+            if (contentType) {
+                const lower = contentType.toLowerCase();
+                if (lower === 'image/png' ||
+                    lower === 'image/jpeg' ||
+                    lower === 'image/jpg' ||
+                    lower === 'image/gif' ||
+                    lower === 'image/webp' ||
+                    lower === 'image/svg+xml') {
+                    return true;
+                }
+            }
+            // Fallback: check by file extension
+            if (fileName) {
+                const lowerName = fileName.toLowerCase();
+                return lowerName.endsWith('.png') ||
+                       lowerName.endsWith('.jpg') ||
+                       lowerName.endsWith('.jpeg') ||
+                       lowerName.endsWith('.gif') ||
+                       lowerName.endsWith('.webp') ||
+                       lowerName.endsWith('.svg');
+            }
+            return false;
+        }
+
+        // Load image preview if conditions are met
+        function loadImagePreview() {
+            const container = document.getElementById('imagePreviewContainer');
+            const preview = document.getElementById('imagePreview');
+            const loading = document.getElementById('previewLoading');
+            const error = document.getElementById('previewError');
+
+            // Only show preview for non-password-protected image files
+            // Also exclude burn-after-reading files (preview would expose content without triggering deletion)
+            if (passwordRequired || burnAfterReading || !isPreviewableImage(contentType, fileName)) {
+                return;
+            }
+
+            // Show the container
+            container.classList.remove('hidden');
+
+            // Load the image
+            preview.onload = function() {
+                loading.classList.add('hidden');
+                preview.classList.remove('hidden');
+            };
+
+            preview.onerror = function() {
+                loading.classList.add('hidden');
+                error.classList.remove('hidden');
+            };
+
+            // Set the source to trigger loading
+            preview.src = `/api/file/${fileId}/preview`;
+        }
+
+        // Initialize preview on page load. Without a scan verdict the server would refuse it;
+        // the poll above loads it once the verdict is in.
+        if (!isScanOpen(scanStatus)) {
+            loadImagePreview();
+        }
+
+    </script>
+</body>
+</html>

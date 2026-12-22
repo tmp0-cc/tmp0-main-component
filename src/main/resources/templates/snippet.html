@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title th:text="${title != null ? title + ' - tmp0.cc' : 'Code Snippet - tmp0.cc'}">Snippet - tmp0.cc</title>
+    <!-- SEO Meta Tags -->
+    <meta name="description" th:content="${title != null ? 'Code snippet: ' + title + ' (' + language + ')' : 'Shared code snippet with syntax highlighting'}">
+    <meta name="robots" content="noindex, nofollow">
+    <!-- Open Graph / Discord Link Preview -->
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="tmp0.cc">
+    <meta property="og:url" th:content="${'https://tmp0.cc/paste/' + snippetId}">
+    <meta property="og:title" th:content="${title != null ? title : 'Code Snippet'}">
+    <meta property="og:description" th:if="${lineCount != null && language != null}"
+          th:content="${lineCount + ' lines of ' + language + ' code' + (title != null ? ' - ' + title : '')}">
+    <meta property="og:description" th:unless="${lineCount != null && language != null}"
+          content="Shared code snippet on tmp0.cc">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" th:content="${title != null ? title : 'Code Snippet - tmp0.cc'}">
+    <meta name="twitter:description" th:if="${lineCount != null && language != null}"
+          th:content="${lineCount + ' lines of ' + language + ' code'}">
+    <meta name="twitter:description" th:unless="${lineCount != null && language != null}"
+          content="Shared code snippet on tmp0.cc">
+    <!-- Critical CSS -->
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <!-- Font Awesome - only solid icons -->
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/solid.min.css">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/fontawesome.min.css">
+    <!-- Fonts -->
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <link rel="stylesheet" href="/vendor/fonts/jetbrains-mono.css">
+    <!-- Prism.js for syntax highlighting -->
+    <link rel="stylesheet" href="/vendor/prism/1.30.0/themes/prism-tomorrow.min.css">
+    <script src="/vendor/prism/1.30.0/prism.min.js" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/vendor/prism/1.30.0/plugins/autoloader/prism-autoloader.min.js" th:attr="nonce=${cspNonce}" defer></script>
+    <style th:attr="nonce=${cspNonce}">
+.code-container {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .code-table {
+            display: table;
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .code-row {
+            display: table-row;
+        }
+        .code-row:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        :root {
+            --paste-font-size: 0.875rem;
+            --paste-line-height: 1.5rem;
+        }
+        .line-number-cell {
+            display: table-cell;
+            background: rgba(255, 255, 255, 0.02);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            user-select: none;
+            min-width: 3rem;
+            color: rgba(255, 255, 255, 0.25);
+            text-align: right;
+            padding-right: 1rem;
+            padding-left: 0.75rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: var(--paste-font-size);
+            line-height: var(--paste-line-height);
+            vertical-align: top;
+        }
+        .line-number-cell:hover {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        .code-cell {
+            display: table-cell;
+            padding-left: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: var(--paste-font-size);
+            line-height: var(--paste-line-height);
+            white-space: pre;
+            vertical-align: top;
+        }
+        /* Override Prism theme to match our dark design */
+        .code-cell,
+        .code-cell code,
+        .code-cell .token {
+            background: transparent !important;
+            font-family: 'JetBrains Mono', monospace !important;
+            font-size: var(--paste-font-size) !important;
+            line-height: var(--paste-line-height) !important;
+            text-shadow: none !important;
+            white-space: pre !important;
+        }
+        code[class*="language-"] {
+            color: #e0e0e0 !important;
+        }
+        /* Token colors - refined for dark theme */
+        .token.comment,
+        .token.prolog,
+        .token.doctype,
+        .token.cdata { color: #6a737d !important; }
+        .token.punctuation { color: #a0a0a0 !important; }
+        .token.property,
+        .token.tag,
+        .token.boolean,
+        .token.number,
+        .token.constant,
+        .token.symbol,
+        .token.deleted { color: #f97583 !important; }
+        .token.selector,
+        .token.attr-name,
+        .token.string,
+        .token.char,
+        .token.builtin,
+        .token.inserted { color: #9ecbff !important; }
+        .token.operator,
+        .token.entity,
+        .token.url,
+        .language-css .token.string,
+        .style .token.string { color: #79b8ff !important; }
+        .token.atrule,
+        .token.attr-value,
+        .token.keyword { color: #b392f0 !important; }
+        .token.function,
+        .token.class-name { color: #79b8ff !important; }
+        .token.regex,
+        .token.important,
+        .token.variable { color: #ffab70 !important; }
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        /* Language badge */
+        .lang-badge {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Selection Highlighting - all occurrences */
+        .selection-highlight {
+            background: rgba(255, 213, 0, 0.25);
+            border-radius: 2px;
+            box-shadow: 0 0 0 1px rgba(255, 213, 0, 0.4);
+        }
+        .selection-current {
+            background: rgba(255, 213, 0, 0.45);
+        }
+
+        /* Word Highlighting (URL parameter ?highlight=) */
+        .word-highlight-0 { background: rgba(34, 197, 94, 0.35); border-radius: 2px; padding: 0 1px; } /* Green */
+        .word-highlight-1 { background: rgba(59, 130, 246, 0.35); border-radius: 2px; padding: 0 1px; } /* Blue */
+        .word-highlight-2 { background: rgba(249, 115, 22, 0.35); border-radius: 2px; padding: 0 1px; } /* Orange */
+        .word-highlight-3 { background: rgba(236, 72, 153, 0.35); border-radius: 2px; padding: 0 1px; } /* Pink */
+        .word-highlight-4 { background: rgba(139, 92, 246, 0.35); border-radius: 2px; padding: 0 1px; } /* Purple */
+        .word-highlight-5 { background: rgba(20, 184, 166, 0.35); border-radius: 2px; padding: 0 1px; } /* Teal */
+        .word-highlight-6 { background: rgba(245, 158, 11, 0.35); border-radius: 2px; padding: 0 1px; } /* Amber */
+        .word-highlight-7 { background: rgba(239, 68, 68, 0.35); border-radius: 2px; padding: 0 1px; } /* Red */
+        .word-highlight-8 { background: rgba(14, 165, 233, 0.35); border-radius: 2px; padding: 0 1px; } /* Sky */
+        .word-highlight-9 { background: rgba(168, 85, 247, 0.35); border-radius: 2px; padding: 0 1px; } /* Violet */
+        .word-highlight-10 { background: rgba(132, 204, 22, 0.35); border-radius: 2px; padding: 0 1px; } /* Lime */
+        .word-highlight-11 { background: rgba(244, 63, 94, 0.35); border-radius: 2px; padding: 0 1px; } /* Rose */
+        .word-highlight-12 { background: rgba(6, 182, 212, 0.35); border-radius: 2px; padding: 0 1px; } /* Cyan */
+        .word-highlight-13 { background: rgba(251, 146, 60, 0.35); border-radius: 2px; padding: 0 1px; } /* Orange Light */
+        .word-highlight-14 { background: rgba(34, 211, 238, 0.35); border-radius: 2px; padding: 0 1px; } /* Cyan Light */
+        .word-highlight-15 { background: rgba(192, 132, 252, 0.35); border-radius: 2px; padding: 0 1px; } /* Purple Light */
+        .word-highlight-16 { background: rgba(74, 222, 128, 0.35); border-radius: 2px; padding: 0 1px; } /* Green Light */
+        .word-highlight-17 { background: rgba(251, 113, 133, 0.35); border-radius: 2px; padding: 0 1px; } /* Pink Light */
+        .word-highlight-18 { background: rgba(253, 224, 71, 0.35); border-radius: 2px; padding: 0 1px; } /* Yellow */
+        .word-highlight-19 { background: rgba(156, 163, 175, 0.35); border-radius: 2px; padding: 0 1px; } /* Gray */
+
+        [class^="word-highlight-"] { margin: 0 4px; padding: 2px 6px; }
+
+        /* Log Viewer Styles */
+        .log-line { transition: opacity 0.15s ease; }
+        .log-line.filtered-out { display: none; }
+        .log-error { background: rgba(239, 68, 68, 0.1); border-left: 3px solid #ef4444; }
+        .log-error .code-cell { color: #fca5a5 !important; }
+        .log-warn { background: rgba(234, 179, 8, 0.1); border-left: 3px solid #eab308; }
+        .log-warn .code-cell { color: #fde047 !important; }
+        .log-info { border-left: 3px solid rgba(59, 130, 246, 0.5); }
+        .log-info .code-cell { color: #93c5fd !important; }
+        .log-debug { border-left: 3px solid rgba(107, 114, 128, 0.5); opacity: 0.7; }
+        .log-debug .code-cell { color: #9ca3af !important; }
+        .log-trace { border-left: 3px solid rgba(75, 85, 99, 0.5); opacity: 0.5; }
+        .log-masked {
+            background: rgba(139, 92, 246, 0.2);
+            padding: 0 4px;
+            border-radius: 3px;
+            font-style: italic;
+        }
+
+        /* Stack Trace Styles */
+        .stack-own-code {
+            background: rgba(34, 197, 94, 0.1);
+            border-left: 3px solid #22c55e;
+        }
+        .stack-own-code .code-cell { color: #86efac !important; font-weight: 500; }
+        .stack-framework {
+            opacity: 0.5;
+            border-left: 3px solid rgba(107, 114, 128, 0.3);
+        }
+        .stack-framework:hover { opacity: 0.8; }
+        .stack-exception {
+            background: rgba(239, 68, 68, 0.15);
+            border-left: 3px solid #ef4444;
+        }
+        .stack-exception .code-cell { color: #fca5a5 !important; font-weight: 600; }
+        .stack-caused-by {
+            background: rgba(249, 115, 22, 0.1);
+            border-left: 3px solid #f97316;
+            margin-top: 8px;
+        }
+        .stack-caused-by .code-cell { color: #fdba74 !important; }
+        .stack-message { color: #fbbf24 !important; }
+        .stack-location { color: #60a5fa !important; }
+        .stack-collapsed-indicator {
+            cursor: pointer;
+            user-select: none;
+            padding: 4px 12px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 4px;
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.4);
+            margin: 4px 0 4px 3.5rem;
+            display: inline-block;
+        }
+        .stack-collapsed-indicator:hover {
+            background: rgba(255,255,255,0.06);
+            color: rgba(255,255,255,0.6);
+        }
+
+        /* Filter toolbar */
+        .filter-btn {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: all 0.15s ease;
+            border: 1px solid transparent;
+        }
+        .filter-btn.active { border-color: currentColor; }
+        .filter-btn-error { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+        .filter-btn-error.active { background: rgba(239, 68, 68, 0.25); }
+        .filter-btn-warn { color: #eab308; background: rgba(234, 179, 8, 0.1); }
+        .filter-btn-warn.active { background: rgba(234, 179, 8, 0.25); }
+        .filter-btn-info { color: #3b82f6; background: rgba(59, 130, 246, 0.1); }
+        .filter-btn-info.active { background: rgba(59, 130, 246, 0.25); }
+        .filter-btn-debug { color: #6b7280; background: rgba(107, 114, 128, 0.1); }
+        .filter-btn-debug.active { background: rgba(107, 114, 128, 0.25); }
+
+        /* Search highlight */
+        .log-search-match {
+            background: rgba(34, 197, 94, 0.3);
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+
+        /* Occurrence counter */
+        .occurrence-counter {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.8);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.7);
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Line Highlighting (click and URL hash) */
+        .code-row.line-highlighted {
+            background: rgba(255, 213, 0, 0.15) !important;
+        }
+        .code-row.line-highlighted .line-number-cell {
+            background: rgba(255, 213, 0, 0.25) !important;
+            color: rgba(255, 213, 0, 0.9) !important;
+        }
+        .line-number-cell {
+            cursor: pointer;
+        }
+        .line-number-cell:hover {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Go to Line Dialog */
+        .goto-dialog {
+            position: fixed;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(20, 20, 20, 0.95);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            padding: 20px;
+            z-index: 1000;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            min-width: 300px;
+        }
+        .goto-dialog-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+        .goto-dialog input {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 1.1rem;
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px;
+            color: white;
+            outline: none;
+        }
+        .goto-dialog input:focus {
+            border-color: rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1);
+        }
+        .goto-dialog-hint {
+            margin-top: 8px;
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.4);
+        }
+        .goto-dialog-kbd {
+            display: inline-block;
+            padding: 2px 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            margin-right: 4px;
+        }
+
+        /* Minimap */
+        .code-wrapper {
+            position: relative;
+            display: flex;
+        }
+        .code-scroll-area {
+            flex: 1;
+            max-height: 70vh;
+            overflow: auto;
+        }
+        .minimap {
+            width: 100px;
+            background: rgba(0,0,0,0.3);
+            border-left: 1px solid rgba(255,255,255,0.05);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .minimap-content {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            transform-origin: top left;
+            pointer-events: none;
+        }
+        .minimap-line {
+            height: 3px;
+            margin: 1px 4px;
+            border-radius: 1px;
+            opacity: 0.6;
+        }
+        .minimap-line-code {
+            background: rgba(255,255,255,0.3);
+        }
+        .minimap-line-empty {
+            background: transparent;
+        }
+        .minimap-line-highlighted {
+            background: rgba(255, 213, 0, 0.6) !important;
+            opacity: 1;
+        }
+        .minimap-viewport {
+            position: absolute;
+            left: 0;
+            right: 0;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 2px;
+            pointer-events: none;
+        }
+
+        /* Code Folding */
+        .fold-gutter {
+            display: table-cell;
+            width: 16px;
+            min-width: 16px;
+            background: rgba(255, 255, 255, 0.02);
+            vertical-align: top;
+            user-select: none;
+            text-align: center;
+            padding-top: 2px;
+        }
+        .fold-marker {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            line-height: 14px;
+            text-align: center;
+            cursor: pointer;
+            color: rgba(255,255,255,0.3);
+            font-size: 10px;
+            border-radius: 3px;
+            transition: all 0.15s ease;
+        }
+        .fold-marker:hover {
+            background: rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.7);
+        }
+        .fold-marker.collapsed {
+            color: rgba(255, 213, 0, 0.7);
+        }
+        .fold-marker.collapsed:hover {
+            color: rgba(255, 213, 0, 1);
+        }
+        .code-row.folded {
+            display: none !important;
+        }
+        .fold-placeholder {
+            display: inline-block;
+            padding: 0 8px;
+            margin-left: 8px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 4px;
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.4);
+            cursor: pointer;
+            vertical-align: middle;
+        }
+        .fold-placeholder:hover {
+            background: rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.6);
+        }
+    </style>
+    <!-- Last in head so utilities win over the rules above, as they did when the Tailwind
+         script injected its styles at runtime. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+
+    <main class="flex-1 flex flex-col items-center px-4 py-8 relative z-10">
+        <!-- Header -->
+        <div class="w-full max-w-6xl mb-6">
+            <a href="/" class="home-link home-link-sm" aria-label="tmp0.cc start page" th:insert="~{fragments/modals :: mark}"></a>
+        </div>
+
+        <!-- Not Found State -->
+        <div th:if="${notFound}" class="flex-1 flex flex-col justify-center w-full max-w-md text-center fade-in">
+            <h1 class="text-3xl font-semibold leading-tight tracking-tight mb-3">Snippet not found</h1>
+            <p class="text-sm text-white/40 mb-8" th:text="${message} ?: 'This snippet may have expired or been deleted.'"></p>
+            <div>
+                <a href="/paste" class="btn-primary inline-block px-6 py-3 rounded-full text-black text-sm font-semibold">Paste something new</a>
+            </div>
+        </div>
+
+        <!-- Snippet View -->
+        <div th:if="${!notFound}" class="w-full max-w-6xl fade-in">
+            <!-- Info Bar -->
+            <div class="glass rounded-xl p-4 mb-4">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="lang-badge px-3 py-1 rounded-full">
+                            <span id="langDisplay" class="text-xs font-semibold" th:text="${snippetInfo.language}">plain</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-white/40">
+                            <span class="text-xs" th:text="${snippetInfo.lineCount} + ' lines'">0 lines</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-white/40">
+                            <span class="text-xs" th:text="${snippetInfo.charCount} + ' chars'">0 chars</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 text-white/40">
+                        <span id="countdown" class="text-xs">--</span>
+                    </div>
+                </div>
+                <div th:if="${snippetInfo.title}" class="mt-3 pt-3 border-t border-white/5">
+                    <h1 class="text-sm font-medium" th:text="${snippetInfo.title}">Untitled</h1>
+                </div>
+            </div>
+
+            <!-- Burn After Reading Warning -->
+            <p th:if="${snippetInfo.burnAfterReading}" class="notice notice-danger mb-4">This snippet will be <strong>permanently deleted</strong> after you view it. Make sure to copy the content!</p>
+
+            <!-- Password Form (if protected) -->
+            <div th:if="${snippetInfo.passwordProtected}" id="passwordForm" class="glass rounded-xl p-6 mb-4">
+                <p class="text-base font-semibold tracking-tight mb-1">This snippet is password protected</p>
+                <p th:if="${snippetInfo.clientEncrypted}" class="text-sm text-white/50 mb-4">It is end-to-end encrypted and unlocks in your browser.</p>
+                <p th:unless="${snippetInfo.clientEncrypted}" class="text-sm text-white/50 mb-4">Enter the password you were given.</p>
+                <div class="flex gap-2">
+                    <input type="password" id="password" placeholder="Enter password"
+                        class="input-modern flex-1 min-w-0 px-4 py-3 text-sm rounded-xl text-white font-mono">
+                    <button id="unlockBtn" class="btn-primary px-6 py-3 rounded-full text-black text-sm font-semibold" title="Unlock">
+                        <i class="fa-solid fa-unlock"></i>
+                    </button>
+                </div>
+                <p id="passwordError" class="hidden text-xs text-red-400 mt-2"></p>
+            </div>
+
+            <!-- Code Container -->
+            <div id="codeContainer" class="code-container rounded-xl overflow-hidden" th:classappend="${snippetInfo.passwordProtected} ? 'hidden' : ''">
+                <!-- Toolbar -->
+                <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-white/5 bg-white/[0.02]">
+                    <span id="snippetTitle" class="text-xs text-white/30 font-mono" th:text="${snippetInfo.title} ?: snippetId"></span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center bg-white/5 rounded-full overflow-hidden">
+                            <button id="zoomOutBtn" class="px-2 py-1.5 text-xs text-white/60 hover:text-white hover:bg-white/[0.06] transition-colors" title="Zoom out (Ctrl+-)">
+                                <i class="fa-solid fa-minus text-[10px]"></i>
+                            </button>
+                            <span id="zoomLevel" class="px-2 text-[10px] text-white/40 select-none border-x border-white/[0.06] tabular-nums">100%</span>
+                            <button id="zoomInBtn" class="px-2 py-1.5 text-xs text-white/60 hover:text-white hover:bg-white/[0.06] transition-colors" title="Zoom in (Ctrl++)">
+                                <i class="fa-solid fa-plus text-[10px]"></i>
+                            </button>
+                        </div>
+                        <button id="gotoLineBtn" class="btn-secondary px-3 py-1.5 rounded-full text-xs text-white/70 hover:text-white flex items-center gap-2" title="Go to Line (Ctrl+G)">
+                            <i class="fa-solid fa-arrow-down-1-9"></i>
+                            <span class="hidden sm:inline">Go to</span>
+                            <kbd class="hidden sm:inline text-[10px] bg-white/10 px-1.5 py-0.5 rounded">Ctrl+G</kbd>
+                        </button>
+                        <button id="copyBtn" class="btn-secondary px-3 py-1.5 rounded-full text-xs text-white/70 hover:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-copy"></i>
+                            <span>Copy</span>
+                        </button>
+                        <button id="downloadBtn" class="btn-secondary px-3 py-1.5 rounded-full text-xs text-white/70 hover:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-download"></i>
+                            <span>Download</span>
+                        </button>
+                        <a th:href="@{'/paste/' + ${snippetId} + '/raw'}" target="_blank" class="btn-secondary px-3 py-1.5 rounded-full text-xs text-white/70 hover:text-white flex items-center gap-2">
+                            <i class="fa-solid fa-file-lines"></i>
+                            <span>Raw</span>
+                        </a>
+                        <button id="forkBtn" class="btn-secondary px-3 py-1.5 rounded-full text-xs text-white/70 hover:text-white flex items-center gap-2" title="Edit & Re-share as new paste">
+                            <i class="fa-solid fa-code-fork"></i>
+                            <span>Fork</span>
+                        </button>
+                    </div>
+                </div>
+                <!-- Log Viewer Toolbar (hidden by default, shown for log language) -->
+                <div id="logToolbar" class="hidden px-4 py-2 border-b border-white/5 bg-white/[0.01]">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs text-white/30 mr-1">Filter:</span>
+                            <button class="filter-btn filter-btn-error active" data-level="error">
+                                <i class="fa-solid fa-circle-xmark mr-1"></i>Error <span class="log-count-error">0</span>
+                            </button>
+                            <button class="filter-btn filter-btn-warn active" data-level="warn">
+                                <i class="fa-solid fa-triangle-exclamation mr-1"></i>Warn <span class="log-count-warn">0</span>
+                            </button>
+                            <button class="filter-btn filter-btn-info active" data-level="info">
+                                <i class="fa-solid fa-circle-info mr-1"></i>Info <span class="log-count-info">0</span>
+                            </button>
+                            <button class="filter-btn filter-btn-debug" data-level="debug">
+                                <i class="fa-solid fa-bug mr-1"></i>Debug <span class="log-count-debug">0</span>
+                            </button>
+                        </div>
+                        <div class="flex-1"></div>
+                        <div class="flex items-center gap-2">
+                            <div class="relative">
+                                <input type="text" id="logSearch" placeholder="Search logs..."
+                                    class="input-modern px-3 py-1.5 text-xs rounded-lg text-white w-48 pl-8">
+                                <i class="fa-solid fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-white/30 text-xs"></i>
+                            </div>
+                            <label class="flex items-center gap-2 text-xs text-white/40 cursor-pointer">
+                                <input type="checkbox" id="autoMask" checked class="rounded bg-white/10 border-white/20">
+                                <span>Mask sensitive</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <!-- Stack Trace Toolbar (hidden by default) -->
+                <div id="stackToolbar" class="hidden px-4 py-2 border-b border-white/5 bg-white/[0.01]">
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs text-white/30">Stack Trace:</span>
+                        <label class="flex items-center gap-2 text-xs text-white/40 cursor-pointer">
+                            <input type="checkbox" id="collapseFramework" checked class="rounded bg-white/10 border-white/20">
+                            <span>Collapse framework code</span>
+                        </label>
+                        <div class="flex-1"></div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="flex items-center gap-1 text-green-400/70"><i class="fa-solid fa-circle text-[6px]"></i> Your code</span>
+                            <span class="flex items-center gap-1 text-white/30"><i class="fa-solid fa-circle text-[6px]"></i> Framework</span>
+                            <span class="flex items-center gap-1 text-red-400/70"><i class="fa-solid fa-circle text-[6px]"></i> Exception</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Code Area with Minimap -->
+                <div class="code-wrapper">
+                    <div id="codeScrollArea" class="code-scroll-area">
+                        <div id="codeTable" class="code-table py-4">
+                            <!-- Code rows will be inserted here -->
+                            <div class="code-row">
+                                <div class="line-number-cell">1</div>
+                                <div class="code-cell">Loading...</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="minimap" class="minimap hidden">
+                        <div id="minimapContent" class="minimap-content"></div>
+                        <div id="minimapViewport" class="minimap-viewport"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer th:replace="~{fragments/modals :: footer}"></footer>
+
+    <!-- Modals -->
+    <div th:replace="~{fragments/modals :: modals}"></div>
+    <script th:replace="~{fragments/modals :: modalScript}" th:attr="nonce=${cspNonce}"></script>
+
+    <script th:inline="javascript" th:attr="nonce=${cspNonce}">
+        const snippetId = [[${snippetId}]];
+        const notFound = [[${notFound}]];
+        const snippetInfo = [[${snippetInfo}]];
+        const snippetExpiresAtIso = [[${snippetInfo != null && snippetInfo.expiresAt() != null ? snippetInfo.expiresAt().toString() : null}]];
+
+        // Map our language names to Prism language identifiers
+        const prismLanguageMap = {
+            'plain': 'plain',
+            'txt': 'plain',
+            'log': 'plain',
+            'stacktrace': 'plain',
+            'yaml': 'yaml',
+            'json': 'json',
+            'xml': 'xml',
+            'ini': 'ini',
+            'java': 'java',
+            'javascript': 'javascript',
+            'typescript': 'typescript',
+            'python': 'python',
+            'kotlin': 'kotlin',
+            'scala': 'scala',
+            'cpp': 'cpp',
+            'csharp': 'csharp',
+            'shell': 'bash',
+            'ruby': 'ruby',
+            'rust': 'rust',
+            'sql': 'sql',
+            'go': 'go',
+            'lua': 'lua',
+            'swift': 'swift',
+            'c': 'c',
+            'html': 'html',
+            'css': 'css',
+            'scss': 'scss',
+            'php': 'php',
+            'graphql': 'graphql',
+            'diff': 'diff',
+            'dockerfile': 'docker',
+            'markdown': 'markdown',
+            'proto': 'protobuf'
+        };
+
+        // Special renderers for specific languages
+        const specialRenderers = {
+            'log': renderLogViewer,
+            'stacktrace': renderStackTrace
+        };
+
+        // Store raw content for copy functionality
+        let rawContent = '';
+
+        if (!notFound && snippetInfo) {
+            // Countdown timer
+            if (snippetExpiresAtIso) {
+                const expiresAt = new Date(snippetExpiresAtIso);
+                function updateCountdown() {
+                    const now = new Date();
+                    const diff = expiresAt - now;
+                    if (diff <= 0) {
+                        document.getElementById('countdown').textContent = 'Expired';
+                        return;
+                    }
+                    const hours = Math.floor(diff / (1000 * 60 * 60));
+                    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                    if (hours > 24) {
+                        const days = Math.floor(hours / 24);
+                        document.getElementById('countdown').textContent = `Expires in ${days}d ${hours % 24}h`;
+                    } else if (hours > 0) {
+                        document.getElementById('countdown').textContent = `Expires in ${hours}h ${minutes}m`;
+                    } else {
+                        document.getElementById('countdown').textContent = `Expires in ${minutes}m`;
+                    }
+                }
+                updateCountdown();
+                setInterval(updateCountdown, 60000);
+            }
+
+            // Load content if not password protected
+            if (!snippetInfo.passwordProtected) {
+                loadSnippetContent();
+            }
+
+            // Password unlock
+            const unlockBtn = document.getElementById('unlockBtn');
+            const passwordInput = document.getElementById('password');
+            if (unlockBtn) {
+                unlockBtn.addEventListener('click', () => loadSnippetContent(passwordInput.value));
+                passwordInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') loadSnippetContent(passwordInput.value);
+                });
+            }
+
+            // Copy button - uses raw content
+            document.getElementById('copyBtn')?.addEventListener('click', async () => {
+                await navigator.clipboard.writeText(rawContent);
+                const btn = document.getElementById('copyBtn');
+                btn.innerHTML = '<i class="fa-solid fa-check text-emerald-400"></i><span>Copied!</span>';
+                setTimeout(() => {
+                    btn.innerHTML = '<i class="fa-solid fa-copy"></i><span>Copy</span>';
+                }, 2000);
+            });
+
+            // Download button
+            document.getElementById('downloadBtn')?.addEventListener('click', () => {
+                const ext = getExtension(snippetInfo.language);
+                const filename = (snippetInfo.title || snippetId) + ext;
+                const blob = new Blob([rawContent], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.click();
+                URL.revokeObjectURL(url);
+            });
+
+            // Fork button - open paste editor with pre-filled content
+            document.getElementById('forkBtn')?.addEventListener('click', () => {
+                if (!rawContent) return;
+                try {
+                    sessionStorage.setItem('tmp0_paste_content', rawContent);
+                    sessionStorage.setItem('tmp0_paste_language', snippetInfo.language || 'plain');
+                    sessionStorage.setItem('tmp0_paste_title', snippetInfo.title || '');
+                    window.location.href = '/paste';
+                } catch (e) {
+                    // Fallback: copy to clipboard
+                    navigator.clipboard.writeText(rawContent);
+                    window.location.href = '/paste';
+                }
+            });
+
+            // ========== ZOOM (font-size adjust via CSS variable) ==========
+            const ZOOM_STEPS = [70, 80, 90, 100, 115, 130, 150, 175, 200];
+            let zoomIdx = ZOOM_STEPS.indexOf(100);
+            const zoomLevelEl = document.getElementById('zoomLevel');
+            function applyZoom() {
+                const pct = ZOOM_STEPS[zoomIdx];
+                const fontRem = (0.875 * pct / 100);
+                document.documentElement.style.setProperty('--paste-font-size', fontRem + 'rem');
+                document.documentElement.style.setProperty('--paste-line-height', (1.5 * pct / 100) + 'rem');
+                if (zoomLevelEl) zoomLevelEl.textContent = pct + '%';
+                try {
+                    localStorage.setItem('tmp0_paste_zoom', String(pct));
+                } catch (e) { /* ignore */ }
+                if (typeof updateMinimapViewport === 'function') updateMinimapViewport();
+            }
+            try {
+                const saved = parseInt(localStorage.getItem('tmp0_paste_zoom') || '100', 10);
+                const idx = ZOOM_STEPS.indexOf(saved);
+                if (idx >= 0) zoomIdx = idx;
+            } catch (e) { /* ignore */ }
+            document.getElementById('zoomInBtn')?.addEventListener('click', () => {
+                if (zoomIdx < ZOOM_STEPS.length - 1) { zoomIdx++; applyZoom(); }
+            });
+            document.getElementById('zoomOutBtn')?.addEventListener('click', () => {
+                if (zoomIdx > 0) { zoomIdx--; applyZoom(); }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (!(e.ctrlKey || e.metaKey)) return;
+                if (e.key === '+' || e.key === '=') {
+                    e.preventDefault();
+                    if (zoomIdx < ZOOM_STEPS.length - 1) { zoomIdx++; applyZoom(); }
+                } else if (e.key === '-' || e.key === '_') {
+                    e.preventDefault();
+                    if (zoomIdx > 0) { zoomIdx--; applyZoom(); }
+                } else if (e.key === '0') {
+                    e.preventDefault();
+                    zoomIdx = ZOOM_STEPS.indexOf(100);
+                    applyZoom();
+                }
+            });
+            applyZoom();
+        }
+
+        async function loadSnippetContent(password) {
+            try {
+                const formData = new FormData();
+                if (password) formData.append('password', password);
+
+                const response = await fetch(`/api/snippet/${snippetId}/content`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('passwordForm')?.classList.add('hidden');
+                    document.getElementById('codeContainer')?.classList.remove('hidden');
+
+                    const content = data.content;
+                    rawContent = content; // Store for copy
+                    const language = data.language;
+
+                    // Check if there's a special renderer for this language
+                    if (specialRenderers[language]) {
+                        specialRenderers[language](content);
+                    } else {
+                        // Standard Prism-based rendering
+                        const lines = content.split('\n');
+                        const prismLang = prismLanguageMap[language] || 'plain';
+
+                        // Generate table rows with line numbers and code
+                        const codeTable = document.getElementById('codeTable');
+                        codeTable.innerHTML = ''; // Clear loading state
+
+                        lines.forEach((line, i) => {
+                            const row = document.createElement('div');
+                            row.className = 'code-row';
+
+                            const lineNumCell = document.createElement('div');
+                            lineNumCell.className = 'line-number-cell';
+                            lineNumCell.textContent = i + 1;
+
+                            const codeCell = document.createElement('div');
+                            codeCell.className = 'code-cell';
+
+                            const codeEl = document.createElement('code');
+                            codeEl.className = `language-${prismLang}`;
+                            // Use textContent to preserve whitespace exactly
+                            codeEl.textContent = line === '' ? '\u00A0' : line;
+
+                            codeCell.appendChild(codeEl);
+                            row.appendChild(lineNumCell);
+                            row.appendChild(codeCell);
+                            codeTable.appendChild(row);
+                        });
+
+                        // Apply syntax highlighting using Prism (autoloader will load language if needed)
+                        if (prismLang !== 'plain' && typeof Prism !== 'undefined') {
+                            codeTable.querySelectorAll('code').forEach(codeEl => {
+                                Prism.highlightElement(codeEl);
+                            });
+                        }
+                    }
+
+                    // Update language display with nicer name
+                    const langDisplay = document.getElementById('langDisplay');
+                    if (langDisplay) {
+                        langDisplay.textContent = getLanguageDisplayName(language);
+                    }
+
+                    // Initialize all features after content is rendered
+                    setTimeout(() => {
+                        setupLineClickHighlight();
+                        applyHashHighlight();
+                        applyWordHighlighting();
+                        renderMinimap();
+                        if (!specialRenderers[language]) {
+                            setupCodeFolding(content);
+                        }
+                    }, 100);
+                } else {
+                    const errorEl = document.getElementById('passwordError');
+                    if (errorEl) {
+                        errorEl.textContent = data.error || 'Failed to load snippet';
+                        if (data.remainingAttempts !== undefined) {
+                            errorEl.textContent += ` (${data.remainingAttempts} attempts remaining)`;
+                        }
+                        errorEl.classList.remove('hidden');
+                    }
+                }
+            } catch (err) {
+                console.error('Error loading snippet:', err);
+            }
+        }
+
+        function getLanguageDisplayName(language) {
+            const displayNames = {
+                'plain': 'Plain Text',
+                'txt': 'Text',
+                'log': 'Log Viewer',
+                'stacktrace': 'Stack Trace',
+                'yaml': 'YAML',
+                'json': 'JSON',
+                'xml': 'XML',
+                'ini': 'INI',
+                'java': 'Java',
+                'javascript': 'JavaScript',
+                'typescript': 'TypeScript',
+                'python': 'Python',
+                'kotlin': 'Kotlin',
+                'scala': 'Scala',
+                'cpp': 'C++',
+                'csharp': 'C#',
+                'shell': 'Shell',
+                'ruby': 'Ruby',
+                'rust': 'Rust',
+                'sql': 'SQL',
+                'go': 'Go',
+                'lua': 'Lua',
+                'swift': 'Swift',
+                'c': 'C',
+                'html': 'HTML',
+                'css': 'CSS',
+                'scss': 'SCSS',
+                'php': 'PHP',
+                'graphql': 'GraphQL',
+                'diff': 'Diff',
+                'dockerfile': 'Dockerfile',
+                'markdown': 'Markdown',
+                'proto': 'Protobuf'
+            };
+            return displayNames[language] || language;
+        }
+
+        function getExtension(language) {
+            const extMap = {
+                'plain': '.txt', 'txt': '.txt', 'log': '.log',
+                'yaml': '.yaml', 'json': '.json', 'xml': '.xml', 'ini': '.ini',
+                'java': '.java', 'javascript': '.js', 'typescript': '.ts',
+                'python': '.py', 'kotlin': '.kt', 'scala': '.scala',
+                'cpp': '.cpp', 'csharp': '.cs', 'shell': '.sh',
+                'ruby': '.rb', 'rust': '.rs', 'sql': '.sql',
+                'go': '.go', 'lua': '.lua', 'swift': '.swift', 'c': '.c',
+                'html': '.html', 'css': '.css', 'scss': '.scss',
+                'php': '.php', 'graphql': '.graphql',
+                'diff': '.diff', 'dockerfile': '.dockerfile',
+                'markdown': '.md', 'proto': '.proto'
+            };
+            return extMap[language] || '.txt';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ========================================
+        // LOG VIEWER FUNCTIONALITY
+        // ========================================
+        const LOG_PATTERNS = {
+            // Matches common log formats: [ERROR], ERROR:, level=ERROR, etc.
+            error: /\b(ERROR|FATAL|SEVERE|CRITICAL|FAILURE|FAILED|Exception|Error:|error:|\[ERROR\]|\[FATAL\])/i,
+            warn: /\b(WARN|WARNING|CAUTION|\[WARN\]|\[WARNING\])/i,
+            info: /\b(INFO|\[INFO\]|info:)/i,
+            debug: /\b(DEBUG|TRACE|VERBOSE|\[DEBUG\]|\[TRACE\])/i
+        };
+
+        const SENSITIVE_PATTERNS = [
+            // IP addresses
+            { pattern: /\b(?:\d{1,3}\.){3}\d{1,3}\b/g, replacement: '[IP_MASKED]' },
+            // Email addresses
+            { pattern: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g, replacement: '[EMAIL_MASKED]' },
+            // API keys / tokens (long alphanumeric strings)
+            { pattern: /\b(?:api[_-]?key|token|secret|password|bearer)\s*[=:]\s*['"]?([A-Za-z0-9_\-]{20,})['"]?/gi, replacement: '[SECRET_MASKED]' },
+            // JWT tokens
+            { pattern: /eyJ[A-Za-z0-9_-]*\.eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*/g, replacement: '[JWT_MASKED]' },
+            // UUIDs (optional - might be useful to keep)
+            // { pattern: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, replacement: '[UUID]' },
+            // Authorization headers
+            { pattern: /(Authorization:\s*)(Bearer\s+)?[A-Za-z0-9_\-\.]+/gi, replacement: '$1[AUTH_MASKED]' },
+            // Connection strings
+            { pattern: /(?:mongodb|mysql|postgres|redis|amqp):\/\/[^\s]+/gi, replacement: '[CONNECTION_STRING_MASKED]' }
+        ];
+
+        let logLevelCounts = { error: 0, warn: 0, info: 0, debug: 0, other: 0 };
+        let activeFilters = { error: true, warn: true, info: true, debug: false };
+
+        function detectLogLevel(line) {
+            if (LOG_PATTERNS.error.test(line)) return 'error';
+            if (LOG_PATTERNS.warn.test(line)) return 'warn';
+            if (LOG_PATTERNS.info.test(line)) return 'info';
+            if (LOG_PATTERNS.debug.test(line)) return 'debug';
+            return 'other';
+        }
+
+        function maskSensitiveData(text) {
+            let masked = text;
+            for (const { pattern, replacement } of SENSITIVE_PATTERNS) {
+                masked = masked.replace(pattern, `<span class="log-masked">${replacement}</span>`);
+            }
+            return masked;
+        }
+
+        function renderLogViewer(content) {
+            const lines = content.split('\n');
+            const codeTable = document.getElementById('codeTable');
+            codeTable.innerHTML = '';
+
+            logLevelCounts = { error: 0, warn: 0, info: 0, debug: 0, other: 0 };
+            const autoMask = document.getElementById('autoMask')?.checked ?? true;
+
+            lines.forEach((line, i) => {
+                const level = detectLogLevel(line);
+                logLevelCounts[level]++;
+
+                const row = document.createElement('div');
+                row.className = `code-row log-line log-${level}`;
+                row.dataset.level = level;
+
+                const lineNumCell = document.createElement('div');
+                lineNumCell.className = 'line-number-cell';
+                lineNumCell.textContent = i + 1;
+
+                const codeCell = document.createElement('div');
+                codeCell.className = 'code-cell';
+
+                let displayLine = escapeHtml(line === '' ? '\u00A0' : line);
+                if (autoMask) {
+                    displayLine = maskSensitiveData(displayLine);
+                }
+                codeCell.innerHTML = displayLine;
+
+                row.appendChild(lineNumCell);
+                row.appendChild(codeCell);
+                codeTable.appendChild(row);
+            });
+
+            // Update counts in filter buttons
+            document.querySelector('.log-count-error').textContent = logLevelCounts.error;
+            document.querySelector('.log-count-warn').textContent = logLevelCounts.warn;
+            document.querySelector('.log-count-info').textContent = logLevelCounts.info;
+            document.querySelector('.log-count-debug').textContent = logLevelCounts.debug;
+
+            // Show toolbar
+            document.getElementById('logToolbar').classList.remove('hidden');
+
+            // Setup filter buttons
+            setupLogFilters();
+            applyLogFilters();
+        }
+
+        let logControlsWired = false;
+
+        function setupLogFilters() {
+            // The log is rendered again whenever the mask switch changes, the controls are wired
+            // once. Wiring them on every render doubled each listener per switch: the level
+            // buttons then toggled twice per click (so not at all), and the switch itself
+            // rendered 2, 4, 8, ... times until the page stood still.
+            if (logControlsWired) return;
+            logControlsWired = true;
+
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const level = btn.dataset.level;
+                    activeFilters[level] = !activeFilters[level];
+                    btn.classList.toggle('active', activeFilters[level]);
+                    applyLogFilters();
+                });
+            });
+
+            // Search functionality
+            const searchInput = document.getElementById('logSearch');
+            if (searchInput) {
+                searchInput.addEventListener('input', () => applyLogFilters());
+            }
+
+            // Auto-mask toggle
+            const autoMaskCheckbox = document.getElementById('autoMask');
+            if (autoMaskCheckbox) {
+                autoMaskCheckbox.addEventListener('change', () => {
+                    // Re-render with new mask setting; the rows are new, so the words from
+                    // the address have to be marked in them again
+                    renderLogViewer(rawContent);
+                    applyWordHighlighting();
+                });
+            }
+        }
+
+        function applyLogFilters() {
+            const searchTerm = document.getElementById('logSearch')?.value.toLowerCase() || '';
+
+            document.querySelectorAll('.log-line').forEach(row => {
+                const level = row.dataset.level;
+                const text = row.textContent.toLowerCase();
+
+                const levelVisible = activeFilters[level] || level === 'other';
+                const searchVisible = !searchTerm || text.includes(searchTerm);
+
+                row.classList.toggle('filtered-out', !(levelVisible && searchVisible));
+
+                // Highlight search matches, after taking the ones of the previous search away
+                const codeCell = row.querySelector('.code-cell');
+                if (codeCell) {
+                    unwrapMatches(codeCell, 'mark.log-search-match');
+                    if (searchTerm && searchVisible) {
+                        wrapMatches(codeCell, new RegExp(escapeRegex(searchTerm), 'gi'), (text) => {
+                            const mark = document.createElement('mark');
+                            mark.className = 'log-search-match';
+                            mark.textContent = text;
+                            return mark;
+                        });
+                    }
+                }
+            });
+        }
+
+        function escapeRegex(string) {
+            return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        // Wraps every match of `regex` (which needs the g flag) inside `root` in the element that
+        // `wrap` makes for it, and returns how many there were. It walks the text nodes and
+        // builds elements; it never goes through innerHTML. The highlighting used to run its
+        // pattern over the HTML source instead, so a search for "span" or "class", or a word
+        // from the page address, matched inside the page's own markup and tore it apart.
+        function wrapMatches(root, regex, wrap) {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+            const textNodes = [];
+            while (walker.nextNode()) {
+                textNodes.push(walker.currentNode);
+            }
+
+            let found = 0;
+            textNodes.forEach(node => {
+                const text = node.textContent;
+                let fragment = null;
+                let consumed = 0;
+                let match;
+                regex.lastIndex = 0;
+                while ((match = regex.exec(text)) !== null) {
+                    if (match[0].length === 0) {
+                        regex.lastIndex++;
+                        continue;
+                    }
+                    fragment = fragment || document.createDocumentFragment();
+                    if (match.index > consumed) {
+                        fragment.appendChild(document.createTextNode(text.slice(consumed, match.index)));
+                    }
+                    fragment.appendChild(wrap(match[0]));
+                    consumed = match.index + match[0].length;
+                    found++;
+                }
+                if (fragment) {
+                    if (consumed < text.length) {
+                        fragment.appendChild(document.createTextNode(text.slice(consumed)));
+                    }
+                    node.parentNode.replaceChild(fragment, node);
+                }
+            });
+            return found;
+        }
+
+        // Turns the elements matching `selector` inside `root` back into the plain text they wrap
+        function unwrapMatches(root, selector) {
+            const wrapped = root.querySelectorAll(selector);
+            if (wrapped.length === 0) return;
+            wrapped.forEach(element => {
+                element.replaceWith(document.createTextNode(element.textContent));
+            });
+            root.normalize();
+        }
+
+        // ========================================
+        // STACK TRACE PARSER FUNCTIONALITY
+        // ========================================
+        const FRAMEWORK_PATTERNS = [
+            /^\s*at (java\.|javax\.|sun\.|com\.sun\.|jdk\.)/,
+            /^\s*at (org\.springframework\.|org\.hibernate\.|org\.apache\.|org\.eclipse\.)/,
+            /^\s*at (io\.netty\.|io\.undertow\.|reactor\.|rx\.)/,
+            /^\s*at (kotlin\.|kotlinx\.|scala\.)/,
+            /^\s+at (node:|internal\/|events\.js|fs\.js|net\.js|_http)/,
+            /^\s*File ".*\/site-packages\//,
+            /^\s*File ".*\/lib\/python/,
+            /^\s*at .*(node_modules)/,
+            /^\s*\.\.\. \d+ more$/
+        ];
+
+        const EXCEPTION_LINE_PATTERN = /^([A-Za-z_$][A-Za-z0-9_$]*\.)*[A-Za-z_$][A-Za-z0-9_$]*(Exception|Error|Fault|Failure)(\s*:.+)?$/;
+        const CAUSED_BY_PATTERN = /^Caused by:/i;
+        const STACK_FRAME_PATTERN = /^\s*(at\s+|File\s+"|Traceback|During handling)/;
+
+        function isFrameworkCode(line) {
+            return FRAMEWORK_PATTERNS.some(pattern => pattern.test(line));
+        }
+
+        function renderStackTrace(content) {
+            const lines = content.split('\n');
+            const codeTable = document.getElementById('codeTable');
+            codeTable.innerHTML = '';
+
+            const collapseFramework = document.getElementById('collapseFramework')?.checked ?? true;
+            let frameworkBuffer = [];
+            let inFrameworkBlock = false;
+
+            function flushFrameworkBuffer() {
+                if (frameworkBuffer.length === 0) return;
+
+                if (collapseFramework && frameworkBuffer.length > 2) {
+                    // Show first, collapse middle, show last
+                    appendStackRow(frameworkBuffer[0].line, frameworkBuffer[0].index, 'framework');
+
+                    const indicator = document.createElement('div');
+                    indicator.className = 'stack-collapsed-indicator';
+                    indicator.innerHTML = `<i class="fa-solid fa-ellipsis mr-2"></i>${frameworkBuffer.length - 2} framework frames hidden`;
+                    indicator.addEventListener('click', () => {
+                        // Expand: show all hidden frames
+                        const hiddenFrames = frameworkBuffer.slice(1, -1);
+                        const nextSibling = indicator.nextSibling;
+                        hiddenFrames.forEach(f => {
+                            const row = createStackRow(f.line, f.index, 'framework');
+                            codeTable.insertBefore(row, nextSibling);
+                        });
+                        indicator.remove();
+                    });
+                    codeTable.appendChild(indicator);
+
+                    appendStackRow(frameworkBuffer[frameworkBuffer.length - 1].line, frameworkBuffer[frameworkBuffer.length - 1].index, 'framework');
+                } else {
+                    // Show all if less than 3 or not collapsing
+                    frameworkBuffer.forEach(f => appendStackRow(f.line, f.index, 'framework'));
+                }
+                frameworkBuffer = [];
+            }
+
+            function appendStackRow(line, index, type) {
+                const row = createStackRow(line, index, type);
+                codeTable.appendChild(row);
+            }
+
+            function createStackRow(line, index, type) {
+                const row = document.createElement('div');
+                row.className = `code-row stack-${type}`;
+
+                const lineNumCell = document.createElement('div');
+                lineNumCell.className = 'line-number-cell';
+                lineNumCell.textContent = index + 1;
+
+                const codeCell = document.createElement('div');
+                codeCell.className = 'code-cell';
+
+                let displayLine = escapeHtml(line === '' ? '\u00A0' : line);
+
+                // Highlight file:line references
+                displayLine = displayLine.replace(
+                    /(\([\w\/\.\-]+:\d+\))|(\bline\s+\d+\b)|(:\d+:\d+)|(File\s+"[^"]+",\s*line\s+\d+)/gi,
+                    '<span class="stack-location">$&</span>'
+                );
+
+                codeCell.innerHTML = displayLine;
+
+                row.appendChild(lineNumCell);
+                row.appendChild(codeCell);
+                return row;
+            }
+
+            lines.forEach((line, i) => {
+                // Check for exception/error line
+                if (EXCEPTION_LINE_PATTERN.test(line.trim())) {
+                    flushFrameworkBuffer();
+                    appendStackRow(line, i, 'exception');
+                    return;
+                }
+
+                // Check for "Caused by:"
+                if (CAUSED_BY_PATTERN.test(line.trim())) {
+                    flushFrameworkBuffer();
+                    appendStackRow(line, i, 'caused-by');
+                    return;
+                }
+
+                // Check if it's a stack frame
+                if (STACK_FRAME_PATTERN.test(line)) {
+                    if (isFrameworkCode(line)) {
+                        frameworkBuffer.push({ line, index: i });
+                        inFrameworkBlock = true;
+                    } else {
+                        flushFrameworkBuffer();
+                        appendStackRow(line, i, 'own-code');
+                        inFrameworkBlock = false;
+                    }
+                    return;
+                }
+
+                // Regular line (message, etc.)
+                flushFrameworkBuffer();
+                appendStackRow(line, i, 'message');
+            });
+
+            flushFrameworkBuffer();
+
+            // Show toolbar
+            document.getElementById('stackToolbar').classList.remove('hidden');
+
+            // Setup collapse toggle
+            const collapseCheckbox = document.getElementById('collapseFramework');
+            if (collapseCheckbox) {
+                collapseCheckbox.addEventListener('change', () => {
+                    renderStackTrace(rawContent);
+                });
+            }
+        }
+
+        // ========================================
+        // SELECTION HIGHLIGHTING (ALL OCCURRENCES)
+        // ========================================
+        let occurrenceCounter = null;
+
+        function setupSelectionHighlighting() {
+            const codeTable = document.getElementById('codeTable');
+            if (!codeTable) return;
+
+            document.addEventListener('selectionchange', () => {
+                // Debounce
+                clearTimeout(window.selectionTimeout);
+                window.selectionTimeout = setTimeout(handleSelectionChange, 150);
+            });
+        }
+
+        function handleSelectionChange() {
+            const selection = window.getSelection();
+            const selectedText = selection.toString().trim();
+
+            // Clear previous highlights
+            document.querySelectorAll('.selection-highlight').forEach(el => {
+                const parent = el.parentNode;
+                parent.replaceChild(document.createTextNode(el.textContent), el);
+                parent.normalize();
+            });
+
+            // Remove counter if exists
+            if (occurrenceCounter) {
+                occurrenceCounter.remove();
+                occurrenceCounter = null;
+            }
+
+            // Minimum 2 characters to highlight
+            if (selectedText.length < 2 || selectedText.length > 100) return;
+
+            // Don't highlight if selection spans multiple lines (contains newlines)
+            if (selectedText.includes('\n')) return;
+
+            // Find and highlight all occurrences
+            const codeTable = document.getElementById('codeTable');
+            const codeCells = codeTable.querySelectorAll('.code-cell');
+            let totalCount = 0;
+
+            codeCells.forEach(cell => {
+                const text = cell.textContent;
+                if (text.includes(selectedText)) {
+                    const count = (text.match(new RegExp(escapeRegex(selectedText), 'g')) || []).length;
+                    totalCount += count;
+                    highlightInElement(cell, selectedText);
+                }
+            });
+
+            // Show occurrence counter
+            if (totalCount > 1) {
+                occurrenceCounter = document.createElement('div');
+                occurrenceCounter.className = 'occurrence-counter';
+                occurrenceCounter.innerHTML = `<i class="fa-solid fa-highlighter mr-2"></i>${totalCount} occurrences`;
+                document.body.appendChild(occurrenceCounter);
+            }
+        }
+
+        function highlightInElement(element, text) {
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, null, false);
+            const nodesToReplace = [];
+
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                if (node.textContent.includes(text)) {
+                    nodesToReplace.push(node);
+                }
+            }
+
+            nodesToReplace.forEach(node => {
+                const parts = node.textContent.split(new RegExp(`(${escapeRegex(text)})`, 'g'));
+                const fragment = document.createDocumentFragment();
+
+                parts.forEach(part => {
+                    if (part === text) {
+                        const span = document.createElement('span');
+                        span.className = 'selection-highlight';
+                        span.textContent = part;
+                        fragment.appendChild(span);
+                    } else if (part) {
+                        fragment.appendChild(document.createTextNode(part));
+                    }
+                });
+
+                node.parentNode.replaceChild(fragment, node);
+            });
+        }
+
+        // Initialize selection highlighting
+        setupSelectionHighlighting();
+
+        // ========================================
+        // LINE LINKING (#L42, #L10-L25)
+        // ========================================
+        function parseLineHash() {
+            const hash = window.location.hash;
+            if (!hash) return null;
+
+            // Match #L42 or #L10-L25 or #L10-25
+            const singleLine = hash.match(/^#L(\d+)$/i);
+            const lineRange = hash.match(/^#L(\d+)-L?(\d+)$/i);
+
+            if (singleLine) {
+                const line = parseInt(singleLine[1], 10);
+                return { start: line, end: line };
+            }
+            if (lineRange) {
+                const start = parseInt(lineRange[1], 10);
+                const end = parseInt(lineRange[2], 10);
+                return { start: Math.min(start, end), end: Math.max(start, end) };
+            }
+            return null;
+        }
+
+        function highlightLines(start, end, scroll = true) {
+            const rows = document.querySelectorAll('#codeTable .code-row');
+
+            // Clear existing highlights
+            rows.forEach(row => row.classList.remove('line-highlighted'));
+
+            // Highlight the specified range
+            for (let i = start - 1; i < end && i < rows.length; i++) {
+                if (i >= 0) {
+                    rows[i].classList.add('line-highlighted');
+                }
+            }
+
+            // Scroll to the first highlighted line
+            if (scroll && start > 0 && start <= rows.length) {
+                const targetRow = rows[start - 1];
+                const scrollArea = document.getElementById('codeScrollArea');
+                if (targetRow && scrollArea) {
+                    setTimeout(() => {
+                        targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 100);
+                }
+            }
+
+            // Update minimap highlights
+            updateMinimapHighlights();
+
+            // Update URL hash
+            if (start === end) {
+                history.replaceState(null, '', `#L${start}`);
+            } else {
+                history.replaceState(null, '', `#L${start}-L${end}`);
+            }
+        }
+
+        function clearLineHighlights() {
+            document.querySelectorAll('#codeTable .code-row').forEach(row => {
+                row.classList.remove('line-highlighted');
+            });
+            history.replaceState(null, '', window.location.pathname);
+            updateMinimapHighlights();
+        }
+
+        // Apply line highlighting from URL hash after content loads
+        function applyHashHighlight() {
+            const lineRange = parseLineHash();
+            if (lineRange) {
+                highlightLines(lineRange.start, lineRange.end);
+            }
+        }
+
+        // Listen for hash changes
+        window.addEventListener('hashchange', () => {
+            const lineRange = parseLineHash();
+            if (lineRange) {
+                highlightLines(lineRange.start, lineRange.end);
+            }
+        });
+
+        // ========================================
+        // LINE HIGHLIGHT ON CLICK
+        // ========================================
+        let shiftClickStart = null;
+
+        function setupLineClickHighlight() {
+            const codeTable = document.getElementById('codeTable');
+            if (!codeTable) return;
+
+            codeTable.addEventListener('click', (e) => {
+                const lineNumCell = e.target.closest('.line-number-cell');
+                if (!lineNumCell) return;
+
+                const row = lineNumCell.closest('.code-row');
+                if (!row) return;
+
+                const rows = Array.from(codeTable.querySelectorAll('.code-row'));
+                const lineNum = rows.indexOf(row) + 1;
+
+                if (e.shiftKey && shiftClickStart !== null) {
+                    // Shift+click: select range
+                    const start = Math.min(shiftClickStart, lineNum);
+                    const end = Math.max(shiftClickStart, lineNum);
+                    highlightLines(start, end, false);
+                } else if (e.metaKey || e.ctrlKey) {
+                    // Ctrl/Cmd+click: toggle single line
+                    row.classList.toggle('line-highlighted');
+                    updateMinimapHighlights();
+
+                    // Update URL to show highlighted lines
+                    const highlighted = rows
+                        .map((r, i) => r.classList.contains('line-highlighted') ? i + 1 : null)
+                        .filter(n => n !== null);
+
+                    if (highlighted.length === 0) {
+                        history.replaceState(null, '', window.location.pathname);
+                    } else if (highlighted.length === 1) {
+                        history.replaceState(null, '', `#L${highlighted[0]}`);
+                    } else {
+                        const min = Math.min(...highlighted);
+                        const max = Math.max(...highlighted);
+                        history.replaceState(null, '', `#L${min}-L${max}`);
+                    }
+                } else {
+                    // Regular click: select single line (or clear if same)
+                    const wasHighlighted = row.classList.contains('line-highlighted');
+                    const onlyThisHighlighted = rows.filter(r => r.classList.contains('line-highlighted')).length === 1;
+
+                    if (wasHighlighted && onlyThisHighlighted) {
+                        clearLineHighlights();
+                    } else {
+                        highlightLines(lineNum, lineNum, false);
+                    }
+                    shiftClickStart = lineNum;
+                }
+            });
+        }
+
+        // ========================================
+        // GO TO LINE (Ctrl+G)
+        // ========================================
+        let gotoDialogOpen = false;
+
+        document.getElementById('gotoLineBtn').addEventListener('click', openGotoDialog);
+
+        function openGotoDialog() {
+            if (gotoDialogOpen) return;
+            gotoDialogOpen = true;
+
+            const totalLines = document.querySelectorAll('#codeTable .code-row').length;
+
+            // Create overlay
+            const overlay = document.createElement('div');
+            overlay.className = 'goto-dialog-overlay';
+            overlay.addEventListener('click', closeGotoDialog);
+
+            // Create dialog
+            const dialog = document.createElement('div');
+            dialog.className = 'goto-dialog';
+            dialog.id = 'gotoDialog';
+            dialog.innerHTML = `
+                <div class="text-sm text-white/60 mb-3">Go to Line</div>
+                <input type="text" id="gotoLineInput" placeholder="Line number (1-${totalLines})" autocomplete="off">
+                <div class="goto-dialog-hint">
+                    <span class="goto-dialog-kbd">Enter</span> to go
+                    <span class="goto-dialog-kbd">Esc</span> to cancel
+                </div>
+            `;
+
+            document.body.appendChild(overlay);
+            document.body.appendChild(dialog);
+
+            const input = document.getElementById('gotoLineInput');
+            input.focus();
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    const value = input.value.trim();
+                    // Support ranges like "10-25" or just "42"
+                    const rangeMatch = value.match(/^(\d+)\s*[-:]\s*(\d+)$/);
+                    const singleMatch = value.match(/^(\d+)$/);
+
+                    if (rangeMatch) {
+                        const start = parseInt(rangeMatch[1], 10);
+                        const end = parseInt(rangeMatch[2], 10);
+                        highlightLines(Math.min(start, end), Math.max(start, end));
+                    } else if (singleMatch) {
+                        const lineNum = parseInt(singleMatch[1], 10);
+                        highlightLines(lineNum, lineNum);
+                    }
+                    closeGotoDialog();
+                } else if (e.key === 'Escape') {
+                    closeGotoDialog();
+                }
+            });
+        }
+
+        function closeGotoDialog() {
+            const dialog = document.getElementById('gotoDialog');
+            const overlay = document.querySelector('.goto-dialog-overlay');
+            if (dialog) dialog.remove();
+            if (overlay) overlay.remove();
+            gotoDialogOpen = false;
+        }
+
+        // Keyboard shortcut: Ctrl+G or Cmd+G
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'g') {
+                e.preventDefault();
+                openGotoDialog();
+            }
+        });
+
+        // ========================================
+        // MINIMAP
+        // ========================================
+        let minimapEnabled = true;
+
+        function renderMinimap() {
+            const minimap = document.getElementById('minimap');
+            const minimapContent = document.getElementById('minimapContent');
+            const codeTable = document.getElementById('codeTable');
+            const scrollArea = document.getElementById('codeScrollArea');
+
+            if (!minimap || !minimapContent || !codeTable || !scrollArea) return;
+
+            const rows = codeTable.querySelectorAll('.code-row');
+            const lineCount = rows.length;
+
+            // Only show minimap for files with more than 30 lines
+            if (lineCount < 30) {
+                minimap.classList.add('hidden');
+                return;
+            }
+
+            minimap.classList.remove('hidden');
+            minimapContent.innerHTML = '';
+
+            // Create minimap lines
+            rows.forEach((row, i) => {
+                const line = document.createElement('div');
+                line.className = 'minimap-line';
+                line.dataset.line = i + 1;
+
+                const codeCell = row.querySelector('.code-cell');
+                const text = codeCell ? codeCell.textContent.trim() : '';
+
+                if (text.length === 0 || text === '\u00A0') {
+                    line.classList.add('minimap-line-empty');
+                } else {
+                    line.classList.add('minimap-line-code');
+                    // Vary width based on line length
+                    const width = Math.min(90, Math.max(10, text.length * 1.5));
+                    line.style.width = `${width}%`;
+                }
+
+                if (row.classList.contains('line-highlighted')) {
+                    line.classList.add('minimap-line-highlighted');
+                }
+
+                minimapContent.appendChild(line);
+            });
+
+            // Setup viewport and sync
+            updateMinimapViewport();
+            setupMinimapSync();
+        }
+
+        function updateMinimapViewport() {
+            const scrollArea = document.getElementById('codeScrollArea');
+            const minimap = document.getElementById('minimap');
+            const viewport = document.getElementById('minimapViewport');
+            const minimapContent = document.getElementById('minimapContent');
+
+            if (!scrollArea || !minimap || !viewport || !minimapContent) return;
+
+            const scrollHeight = scrollArea.scrollHeight;
+            const clientHeight = scrollArea.clientHeight;
+            const scrollTop = scrollArea.scrollTop;
+
+            const minimapHeight = minimapContent.offsetHeight;
+            const scale = minimap.offsetHeight / minimapHeight;
+
+            const viewportHeight = (clientHeight / scrollHeight) * minimapHeight * scale;
+            const viewportTop = (scrollTop / scrollHeight) * minimapHeight * scale;
+
+            viewport.style.height = `${Math.max(20, viewportHeight)}px`;
+            viewport.style.top = `${viewportTop}px`;
+        }
+
+        function updateMinimapHighlights() {
+            const rows = document.querySelectorAll('#codeTable .code-row');
+            const minimapLines = document.querySelectorAll('.minimap-line');
+
+            rows.forEach((row, i) => {
+                if (minimapLines[i]) {
+                    if (row.classList.contains('line-highlighted')) {
+                        minimapLines[i].classList.add('minimap-line-highlighted');
+                    } else {
+                        minimapLines[i].classList.remove('minimap-line-highlighted');
+                    }
+                }
+            });
+        }
+
+        function setupMinimapSync() {
+            const scrollArea = document.getElementById('codeScrollArea');
+            const minimap = document.getElementById('minimap');
+
+            if (!scrollArea || !minimap) return;
+
+            // Sync viewport on scroll
+            scrollArea.addEventListener('scroll', updateMinimapViewport);
+
+            // Click on minimap to scroll
+            minimap.addEventListener('click', (e) => {
+                const rect = minimap.getBoundingClientRect();
+                const clickY = e.clientY - rect.top;
+                const percentage = clickY / rect.height;
+
+                const scrollHeight = scrollArea.scrollHeight - scrollArea.clientHeight;
+                scrollArea.scrollTo({
+                    top: percentage * scrollHeight,
+                    behavior: 'smooth'
+                });
+            });
+
+            // Drag viewport
+            let isDragging = false;
+            let dragStartY = 0;
+            let dragStartScroll = 0;
+
+            minimap.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                dragStartY = e.clientY;
+                dragStartScroll = scrollArea.scrollTop;
+                e.preventDefault();
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+
+                const deltaY = e.clientY - dragStartY;
+                const scale = scrollArea.scrollHeight / minimap.offsetHeight;
+                scrollArea.scrollTop = dragStartScroll + deltaY * scale;
+            });
+
+            document.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+        }
+
+        // ========================================
+        // CODE FOLDING
+        // ========================================
+        let foldingEnabled = true;
+        let foldRegions = []; // { startLine, endLine, collapsed }
+
+        function detectFoldRegions(lines) {
+            const regions = [];
+            const stack = []; // Stack of { startLine, indent, type }
+
+            lines.forEach((line, i) => {
+                const lineNum = i + 1;
+                const trimmed = line.trim();
+                const indent = line.search(/\S/);
+
+                // Detect block starts: { or function/class/if with :
+                const hasOpenBrace = trimmed.endsWith('{') || trimmed.includes('{');
+                const hasPythonBlock = trimmed.endsWith(':') && /^(def|class|if|elif|else|for|while|try|except|finally|with|async)\b/.test(trimmed);
+
+                if (hasOpenBrace || hasPythonBlock) {
+                    stack.push({ startLine: lineNum, indent: indent === -1 ? 0 : indent, type: hasOpenBrace ? 'brace' : 'indent' });
+                }
+
+                // Detect block ends
+                if (trimmed === '}' || trimmed.startsWith('}')) {
+                    // Find matching brace block
+                    for (let j = stack.length - 1; j >= 0; j--) {
+                        if (stack[j].type === 'brace') {
+                            const region = stack.splice(j, 1)[0];
+                            if (lineNum - region.startLine > 1) {
+                                regions.push({ startLine: region.startLine, endLine: lineNum, collapsed: false });
+                            }
+                            break;
+                        }
+                    }
+                }
+
+                // For Python-style blocks, close when indent decreases
+                if (stack.length > 0 && indent !== -1 && indent >= 0) {
+                    const toClose = [];
+                    for (let j = stack.length - 1; j >= 0; j--) {
+                        if (stack[j].type === 'indent' && indent <= stack[j].indent && lineNum > stack[j].startLine + 1) {
+                            toClose.push(j);
+                        }
+                    }
+                    toClose.forEach(j => {
+                        const region = stack.splice(j, 1)[0];
+                        regions.push({ startLine: region.startLine, endLine: lineNum - 1, collapsed: false });
+                    });
+                }
+            });
+
+            // Close remaining regions at end of file
+            stack.forEach(s => {
+                if (lines.length - s.startLine > 1) {
+                    regions.push({ startLine: s.startLine, endLine: lines.length, collapsed: false });
+                }
+            });
+
+            // Sort by start line and filter out tiny regions
+            return regions
+                .filter(r => r.endLine - r.startLine >= 2)
+                .sort((a, b) => a.startLine - b.startLine);
+        }
+
+        function renderFoldMarkers() {
+            const rows = document.querySelectorAll('#codeTable .code-row');
+
+            rows.forEach((row, i) => {
+                const lineNum = i + 1;
+                const region = foldRegions.find(r => r.startLine === lineNum);
+
+                // Check if fold gutter already exists
+                let foldGutter = row.querySelector('.fold-gutter');
+                if (!foldGutter) {
+                    foldGutter = document.createElement('div');
+                    foldGutter.className = 'fold-gutter';
+                    row.insertBefore(foldGutter, row.firstChild);
+                }
+
+                foldGutter.innerHTML = '';
+
+                if (region) {
+                    const marker = document.createElement('span');
+                    marker.className = 'fold-marker' + (region.collapsed ? ' collapsed' : '');
+                    marker.innerHTML = region.collapsed ? '<i class="fa-solid fa-chevron-right"></i>' : '<i class="fa-solid fa-chevron-down"></i>';
+                    marker.dataset.startLine = region.startLine;
+                    marker.dataset.endLine = region.endLine;
+                    marker.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        toggleFold(region);
+                    });
+                    foldGutter.appendChild(marker);
+                }
+            });
+        }
+
+        function toggleFold(region) {
+            region.collapsed = !region.collapsed;
+            applyFolding();
+            renderFoldMarkers();
+            renderMinimap();
+        }
+
+        function applyFolding() {
+            const rows = document.querySelectorAll('#codeTable .code-row');
+
+            rows.forEach((row, i) => {
+                const lineNum = i + 1;
+                row.classList.remove('folded');
+
+                // Remove any existing fold placeholder
+                const placeholder = row.querySelector('.fold-placeholder');
+                if (placeholder) placeholder.remove();
+            });
+
+            foldRegions.forEach(region => {
+                if (region.collapsed) {
+                    // Hide lines in the folded region (except the first line)
+                    for (let i = region.startLine; i < region.endLine; i++) {
+                        if (rows[i]) {
+                            rows[i].classList.add('folded');
+                        }
+                    }
+
+                    // Add placeholder to the first line
+                    const firstRow = rows[region.startLine - 1];
+                    if (firstRow) {
+                        const codeCell = firstRow.querySelector('.code-cell');
+                        if (codeCell && !codeCell.querySelector('.fold-placeholder')) {
+                            const placeholder = document.createElement('span');
+                            placeholder.className = 'fold-placeholder';
+                            placeholder.textContent = `... ${region.endLine - region.startLine} lines`;
+                            placeholder.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                toggleFold(region);
+                            });
+                            codeCell.appendChild(placeholder);
+                        }
+                    }
+                }
+            });
+        }
+
+        function setupCodeFolding(content) {
+            const lines = content.split('\n');
+            foldRegions = detectFoldRegions(lines);
+
+            if (foldRegions.length > 0) {
+                renderFoldMarkers();
+            }
+        }
+
+        // ========================================
+        // WORD HIGHLIGHTING (?highlight=word1,word2)
+        // ========================================
+        const HIGHLIGHT_COLORS = 20; // Number of color classes defined in CSS
+
+        function getHighlightWords() {
+            const params = new URLSearchParams(window.location.search);
+            const highlight = params.get('highlight');
+            if (!highlight) return [];
+
+            // Split by comma, trim whitespace, filter empty. A handful of words is a feature,
+            // hundreds of them in a link would only be a way to keep the page busy.
+            return highlight.split(',')
+                .map(w => w.trim())
+                .filter(w => w.length > 0 && w.length <= 100)
+                .slice(0, HIGHLIGHT_COLORS);
+        }
+
+        function applyWordHighlighting() {
+            const words = getHighlightWords();
+            if (words.length === 0) return;
+
+            const codeTable = document.getElementById('codeTable');
+            if (!codeTable) return;
+
+            const codeCells = codeTable.querySelectorAll('.code-cell');
+
+            // The words come from the page address, so anyone can choose them by handing out a
+            // link. They are only ever compared with text and written as text.
+            codeCells.forEach(cell => {
+                // Apply highlighting for each word with different colors
+                words.forEach((word, index) => {
+                    const colorClass = `word-highlight-${index % HIGHLIGHT_COLORS}`;
+                    wrapMatches(cell, new RegExp(escapeRegex(word), 'gi'), (text) => {
+                        const span = document.createElement('span');
+                        span.className = colorClass;
+                        span.textContent = text;
+                        return span;
+                    });
+                });
+            });
+
+            // Show highlight legend if words are highlighted
+            if (words.length > 0) {
+                showHighlightLegend(words);
+            }
+        }
+
+        function showHighlightLegend(words) {
+            document.getElementById('highlightLegend')?.remove();
+            const legend = document.createElement('div');
+            legend.id = 'highlightLegend';
+            legend.className = 'occurrence-counter';
+            legend.style.bottom = '60px'; // Above the occurrence counter if both are shown
+            legend.innerHTML = '<i class="fa-solid fa-highlighter mr-2"></i>' +
+                words.map((word, i) =>
+                    `<span class="word-highlight-${i % HIGHLIGHT_COLORS}">${escapeHtml(word)}</span>`
+                ).join('');
+            document.body.appendChild(legend);
+        }
+
+    </script>
+</body>
+</html>

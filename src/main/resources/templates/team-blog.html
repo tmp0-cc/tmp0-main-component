@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Blog posts - tmp0.cc</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <link rel="stylesheet" href="/vendor/fonts/jetbrains-mono.css">
+    <link rel="stylesheet" href="/css/blog.css?v=1">
+    <!-- Last in head so utilities win over the rules above. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+    <main class="blog-main blog-main-wide fade-in">
+        <div class="blog-topbar">
+            <div class="blog-brand">
+                <a href="/" class="home-link home-link-sm" aria-label="tmp0.cc start page" th:insert="~{fragments/modals :: mark}"></a>
+                <h1 class="blog-brand-name">Blog posts</h1>
+            </div>
+            <div class="blog-actions">
+                <a href="/team/stats" class="btn-secondary blog-pill">Team</a>
+                <a href="/blog" class="btn-secondary blog-pill">Open blog</a>
+                <a href="/team/blog/new" class="btn-primary blog-pill">New post</a>
+            </div>
+        </div>
+        <p class="blog-intro">
+            Every post is a Markdown file in <code th:text="${blogDirectory}">./data/blog</code>.
+            Drafts are only visible to the team; everything else is on the blog and in the RSS feed.
+        </p>
+
+        <div th:if="${savedPost != null}" class="blog-notice" role="status">
+            Saved &ldquo;<span th:text="${savedPost.title}">Title</span>&rdquo;<span th:if="${savedPost.draft}"> as a draft</span>.
+            <a th:href="@{/blog/{slug}(slug=${savedPost.slug})}">View it</a>
+        </div>
+        <div th:if="${deletedSlug != null}" class="blog-notice" role="status">
+            Deleted <span th:text="${deletedSlug}">slug</span>.
+        </div>
+
+        <ul th:unless="${posts.isEmpty()}" class="blog-posts">
+            <li th:each="post : ${posts}" class="blog-admin-row">
+                <div class="blog-admin-main">
+                    <div th:replace="~{fragments/blog :: meta(${post})}"></div>
+                    <a class="blog-post-title" th:href="@{/team/blog/{slug}/edit(slug=${post.slug})}" th:text="${post.title}">Title</a>
+                </div>
+                <div class="blog-actions">
+                    <a class="btn-secondary blog-pill" th:href="@{/blog/{slug}(slug=${post.slug})}">View</a>
+                    <a class="btn-secondary blog-pill" th:href="@{/team/blog/{slug}/edit(slug=${post.slug})}">Edit</a>
+                </div>
+            </li>
+        </ul>
+
+        <div th:if="${posts.isEmpty()}" class="blog-empty">
+            <h2>No posts yet</h2>
+            <p>Write the first one. Leave &ldquo;Draft&rdquo; unticked and it goes live on the blog and in the feed.</p>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/modals :: footer}"></footer>
+    <div th:replace="~{fragments/modals :: modals}"></div>
+    <script th:replace="~{fragments/modals :: modalScript}" th:attr="nonce=${cspNonce}"></script>
+</body>
+</html>

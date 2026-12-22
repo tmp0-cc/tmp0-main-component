@@ -1,0 +1,744 @@
+/*
+ * tmp0.cc shared styles.
+ *
+ * Everything here was previously duplicated inline in every template. Keep
+ * page-specific rules in the page's own <style> block; anything used by three
+ * or more pages belongs here.
+ */
+
+/* ---------- Page shell ---------- */
+
+html {
+    background-color: #0a0a0a;
+}
+
+body {
+    background-color: #0a0a0a;
+    min-height: 100vh;
+    min-height: 100dvh; /* dynamic viewport height for mobile browser chrome */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+}
+
+/* ---------- Surfaces ---------- */
+
+.glass {
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* ---------- Form controls ---------- */
+
+.input-modern {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: all 0.2s ease;
+}
+
+.input-modern:focus {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.15);
+    outline: none;
+}
+
+.input-modern::placeholder {
+    color: rgba(255, 255, 255, 0.3);
+}
+
+select option {
+    background-color: #1a1a1a;
+    color: #fff;
+}
+
+select optgroup {
+    background-color: #111;
+    color: #888;
+    font-weight: 600;
+    font-style: normal;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn-primary {
+    background-color: #e8e8e8;
+    transition: background-color 0.15s ease;
+}
+
+.btn-primary:hover {
+    background-color: #ffffff;
+}
+
+.btn-secondary {
+    background-color: #1f1f1f;
+    transition: background-color 0.15s ease;
+}
+
+.btn-secondary:hover {
+    background-color: #2a2a2a;
+}
+
+.btn-danger {
+    background-color: #dc2626;
+    transition: background-color 0.15s ease;
+}
+
+.btn-danger:hover:not(:disabled) {
+    background-color: #ef4444;
+}
+
+.btn-danger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ---------- Dialogs and their content ---------- */
+
+/* Round close button; an inline SVG, so it shows on pages without the icon font */
+.modal-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 9999px;
+    background-color: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.6);
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.modal-close:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+.modal-close svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+/* A title in the same corner as .modal-close keeps clear of it */
+.beside-close {
+    padding-right: 2.75rem;
+}
+
+/* The one kind of box inside a dialog: a quiet panel, no colour, no icon */
+.modal-note {
+    padding: 1rem 1.125rem;
+    border-radius: 0.875rem;
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.modal-link {
+    color: #ffffff;
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.3);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.15s ease;
+}
+
+.modal-link:hover {
+    text-decoration-color: rgba(255, 255, 255, 0.8);
+}
+
+/* List markers drawn in CSS: yes (stored, included), no (not stored, forbidden), dot, number */
+.modal-li {
+    position: relative;
+    padding-left: 1.375rem;
+}
+
+.modal-li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.3em;
+    top: calc(0.5lh - 0.4375rem);
+    width: 0.875rem;
+    height: 0.875rem;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+}
+
+.modal-li-yes::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='rgba(255,255,255,0.7)' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.modal-li-no::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 5l6 6M11 5l-6 6' fill='none' stroke='rgba(255,255,255,0.4)' stroke-width='1.75' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.modal-li-dot::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='2' fill='rgba(255,255,255,0.35)'/%3E%3C/svg%3E");
+}
+
+.modal-li-num::before {
+    content: attr(data-n) ".";
+    top: 0;
+    width: auto;
+    height: auto;
+    color: rgba(255, 255, 255, 0.35);
+    font-variant-numeric: tabular-nums;
+}
+
+/* A whole row that is one link, such as an email address to write to */
+.link-row {
+    background-color: rgba(255, 255, 255, 0.04);
+    transition: background-color 0.15s ease;
+}
+
+.link-row:hover {
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+/* ---------- Small shared pieces ---------- */
+
+/* Neutral label for a property of an item: E2EE, Burn, Password, a log level */
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.0625rem 0.5rem;
+    border-radius: 9999px;
+    background-color: rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1.125rem;
+    white-space: nowrap;
+}
+
+/* Short confirmations from scripts ("Link copied") */
+.toast {
+    position: fixed;
+    top: calc(1rem + env(safe-area-inset-top, 0px));
+    left: 50%;
+    z-index: 60;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 2rem);
+    padding: 0.625rem 1.125rem;
+    border-radius: 9999px;
+    background-color: #1f1f1f;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 500;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+    animation: fadeIn 0.2s ease-out;
+}
+
+/* Quiet notice inside a card: what happens next, what to keep in mind */
+.notice {
+    padding: 0.75rem 1rem;
+    border-radius: 0.875rem;
+    background-color: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    text-align: left;
+}
+
+/* Same shape for something that cannot be undone or went wrong */
+.notice-danger {
+    background-color: rgba(239, 68, 68, 0.1);
+    color: rgba(252, 165, 165, 0.95);
+}
+
+/* ---------- Brand mark (shared fragment) ---------- */
+
+.brand-mark {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.home-link {
+    display: inline-block;
+    width: 2.5rem;
+    height: 2.5rem;
+    color: rgba(255, 255, 255, 0.85);
+    transition: color 0.15s ease;
+}
+
+.home-link:hover {
+    color: #ffffff;
+}
+
+.home-link-sm {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+/* ---------- Footer (shared fragment) ---------- */
+
+.site-footer {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1.25rem;
+    margin-top: 4rem;
+    padding: 1.25rem 1.5rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
+
+@media (min-width: 640px) {
+    .site-footer {
+        justify-content: flex-end;
+    }
+}
+
+.footer-link {
+    color: rgba(255, 255, 255, 0.4);
+    transition: color 0.15s ease;
+}
+
+.footer-link:hover {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.footer-login {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.footer-login svg {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+/* ---------- Motion ---------- */
+
+.fade-in {
+    animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.copy-success {
+    animation: copyPop 0.3s ease-out;
+}
+
+@keyframes copyPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+.click-effect {
+    position: fixed;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    animation: clickRipple 0.4s ease-out forwards;
+}
+
+@keyframes clickRipple {
+    0% { opacity: 0.3; transform: translate(-50%, -50%) scale(0); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(2.5); }
+}
+
+/* ---------- Upload widgets ---------- */
+
+.w-initial {
+    width: 0%;
+}
+
+.strength-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    transition: background-color 0.3s ease;
+}
+
+.strength-weak { background-color: #ef4444; }
+.strength-medium { background-color: #eab308; }
+.strength-strong { background-color: #22c55e; }
+
+.drop-zone-active {
+    border: 2px dashed rgba(255, 255, 255, 0.3);
+    animation: dropPulse 1s ease-in-out infinite;
+}
+
+@keyframes dropPulse {
+    0%, 100% { border-color: rgba(255, 255, 255, 0.2); }
+    50% { border-color: rgba(255, 255, 255, 0.5); }
+}
+
+/* ---------- Scrollbars ---------- */
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+.modal-scroll {
+    scrollbar-gutter: stable;
+}
+
+.modal-scroll::-webkit-scrollbar {
+    width: 8px;
+}
+
+.modal-scroll::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 4px;
+    margin: 8px 0;
+}
+
+.modal-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+
+.modal-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+    background-clip: padding-box;
+}
+
+@media (max-width: 768px) {
+    ::-webkit-scrollbar {
+        width: 4px;
+        height: 4px;
+    }
+
+    .modal-scroll::-webkit-scrollbar {
+        width: 4px;
+    }
+}
+
+/* ---------- Modal chrome (shared fragment) ---------- */
+
+.sharex-tab {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.sharex-tab:hover {
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.sharex-tab.active {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #fff;
+}
+
+/* ---------- API reference (the API dialog) ---------- */
+
+/* Wider than the other dialogs: it holds tables and code */
+.api-dialog {
+    max-width: 56rem;
+}
+
+/* Key facts under the title */
+.api-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.5rem;
+}
+
+.api-facts > div {
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.api-facts dt {
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.35);
+    margin-bottom: 0.25rem;
+}
+
+.api-facts dd {
+    font-size: 0.8125rem;
+    color: rgba(255, 255, 255, 0.85);
+    overflow-wrap: anywhere;
+}
+
+/* Jump links to the sections */
+.api-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.api-nav button {
+    padding: 0.3125rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.6);
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.api-nav button:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.api-section {
+    scroll-margin-top: 1rem;
+}
+
+.api-section + .api-section {
+    margin-top: 2.5rem;
+}
+
+.api-section > h3 {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+    margin-bottom: 0.375rem;
+}
+
+.api-lead {
+    font-size: 0.875rem;
+    line-height: 1.65;
+    color: rgba(255, 255, 255, 0.5);
+    margin-bottom: 1rem;
+}
+
+.api-text {
+    font-size: 0.8125rem;
+    line-height: 1.65;
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.api-dialog code {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.92em;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+/* One endpoint: a row that opens */
+.api-endpoint {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.875rem;
+    background-color: rgba(255, 255, 255, 0.02);
+    overflow: hidden;
+}
+
+.api-endpoint + .api-endpoint {
+    margin-top: 0.5rem;
+}
+
+.api-endpoint > summary {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.375rem 0.75rem;
+    padding: 0.75rem 2.5rem 0.75rem 1rem;
+    position: relative;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color 0.15s ease;
+}
+
+.api-endpoint > summary::-webkit-details-marker {
+    display: none;
+}
+
+.api-endpoint > summary:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.api-endpoint > summary::after {
+    content: "";
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: -0.375rem;
+    border-right: 1.5px solid rgba(255, 255, 255, 0.4);
+    border-bottom: 1.5px solid rgba(255, 255, 255, 0.4);
+    transform: rotate(45deg);
+    transition: transform 0.15s ease;
+}
+
+.api-endpoint[open] > summary::after {
+    transform: rotate(-135deg);
+    margin-top: -0.125rem;
+}
+
+.api-endpoint[open] > summary {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.api-method {
+    flex: none;
+    min-width: 3.25rem;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.375rem;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-align: center;
+    letter-spacing: 0.03em;
+    color: rgba(255, 255, 255, 0.9);
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Reading is quiet, writing is solid, deleting is outlined */
+.api-method-get {
+    color: rgba(255, 255, 255, 0.65);
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.api-method-post,
+.api-method-put {
+    color: #0a0a0a;
+    background-color: rgba(255, 255, 255, 0.85);
+}
+
+.api-method-delete {
+    color: rgba(255, 255, 255, 0.9);
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+.api-path {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.8125rem;
+    color: #ffffff;
+    overflow-wrap: anywhere;
+}
+
+.api-summary {
+    flex: 1 1 12rem;
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.api-body {
+    padding: 1rem;
+}
+
+.api-body > * + * {
+    margin-top: 0.875rem;
+}
+
+.api-label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.35);
+    margin-bottom: 0.375rem;
+}
+
+.api-code {
+    padding: 0.875rem 1rem;
+    border-radius: 0.75rem;
+    background-color: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    overflow-x: auto;
+}
+
+.api-code pre {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+    line-height: 1.65;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.api-prompt {
+    color: rgba(255, 255, 255, 0.3);
+    user-select: none;
+}
+
+/* Parameters, fields, limits, status codes */
+.api-table-wrap {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.75rem;
+    overflow-x: auto;
+}
+
+.api-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+    line-height: 1.55;
+}
+
+.api-table th {
+    padding: 0.5rem 0.875rem;
+    text-align: left;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.35);
+    background-color: rgba(255, 255, 255, 0.03);
+    white-space: nowrap;
+}
+
+.api-table td {
+    padding: 0.5625rem 0.875rem;
+    vertical-align: top;
+    color: rgba(255, 255, 255, 0.55);
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.api-table td:first-child {
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.api-table .api-type {
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.35);
+}
+
+.api-required {
+    margin-left: 0.375rem;
+    font-size: 0.625rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+}

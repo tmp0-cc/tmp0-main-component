@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="robots" content="noindex, nofollow">
+    <title th:text="${isNew} ? 'New post - tmp0.cc' : 'Edit post - tmp0.cc'">New post - tmp0.cc</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <link rel="stylesheet" href="/vendor/fonts/jetbrains-mono.css">
+    <link rel="stylesheet" href="/css/blog.css?v=1">
+    <!-- Last in head so utilities win over the rules above. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+    <main class="blog-main blog-main-wide fade-in">
+        <div class="blog-topbar">
+            <div class="blog-brand">
+                <a href="/" class="home-link home-link-sm" aria-label="tmp0.cc start page" th:insert="~{fragments/modals :: mark}"></a>
+                <a href="/team/blog" class="blog-brand-name">Blog posts</a>
+            </div>
+        </div>
+
+        <header class="blog-article-head">
+            <h1 class="blog-article-title" th:text="${isNew} ? 'New post' : 'Edit post'">New post</h1>
+        </header>
+
+        <ul th:unless="${errors.isEmpty()}" class="blog-errors" role="alert">
+            <li th:each="error : ${errors}" th:text="${error}">Problem</li>
+        </ul>
+
+        <!-- Limits mirror BlogService.MAX_*; the server checks them again -->
+        <form method="post" action="/team/blog" class="blog-form" id="postForm">
+            <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+            <input type="hidden" name="originalSlug" th:value="${form.originalSlug}">
+
+            <div class="blog-field">
+                <label for="title">Title</label>
+                <input type="text" id="title" name="title" required maxlength="140" autocomplete="off"
+                       class="input-modern blog-input" th:value="${form.title}">
+            </div>
+
+            <div class="blog-field-row">
+                <div class="blog-field">
+                    <label for="slug">Address</label>
+                    <div class="input-modern blog-slug">
+                        <span class="blog-slug-prefix">/blog/</span>
+                        <input type="text" id="slug" name="slug" maxlength="80" autocomplete="off" spellcheck="false"
+                               pattern="[a-z0-9]+(-[a-z0-9]+)*" title="a-z, 0-9 and single hyphens"
+                               placeholder="made from the title" class="blog-input" th:value="${form.slug}">
+                    </div>
+                </div>
+                <div class="blog-field">
+                    <label for="date">Date</label>
+                    <input type="date" id="date" name="date" class="input-modern blog-input" th:value="${form.date}">
+                </div>
+                <div class="blog-field">
+                    <label for="tag">Tag</label>
+                    <input type="text" id="tag" name="tag" maxlength="30" list="tagList" autocomplete="off"
+                           placeholder="Security" class="input-modern blog-input" th:value="${form.tag}">
+                    <datalist id="tagList">
+                        <option th:each="tag : ${tags}" th:value="${tag}"></option>
+                    </datalist>
+                </div>
+            </div>
+
+            <div class="blog-field">
+                <label for="summary">Summary</label>
+                <textarea id="summary" name="summary" rows="2" maxlength="300"
+                          class="input-modern blog-input resize-none" th:text="${form.summary}"></textarea>
+                <p class="blog-hint">One or two sentences for the post list, under the title and in the RSS feed. Leave it empty to use the first paragraph.</p>
+            </div>
+
+            <div class="blog-field">
+                <label for="body">Text</label>
+                <textarea id="body" name="body" required maxlength="100000" spellcheck="true"
+                          class="input-modern blog-input blog-editor-body" th:text="${form.body}"></textarea>
+                <p class="blog-hint">
+                    Markdown: <code>## Heading</code>, <code>**bold**</code>, <code>*italic*</code>, <code>[link](https://…)</code>,
+                    <code>`code`</code>, code blocks between <code>```</code>, lists, quotes and tables.
+                    HTML is shown as text, not run.
+                </p>
+            </div>
+
+            <label class="blog-check">
+                <input type="checkbox" name="draft" value="true" th:checked="${form.draft}">
+                Draft: only the team can open it, and it stays out of the list and the feed
+            </label>
+
+            <div class="blog-form-actions">
+                <button type="submit" class="btn-primary blog-button">Save</button>
+                <a href="/team/blog" class="btn-secondary blog-button">Cancel</a>
+                <a th:unless="${isNew}" th:href="@{/blog/{slug}(slug=${form.originalSlug})}" class="btn-secondary blog-button">View</a>
+            </div>
+        </form>
+
+        <form th:unless="${isNew}" method="post" th:action="@{/team/blog/{slug}/delete(slug=${form.originalSlug})}"
+              class="blog-delete" id="deleteForm">
+            <input type="hidden" name="csrfToken" th:value="${deleteToken}">
+            <span>Deleting removes the file. The post disappears from the blog and the feed at once.</span>
+            <button type="submit" class="btn-danger blog-button">Delete post</button>
+        </form>
+    </main>
+
+    <footer th:replace="~{fragments/modals :: footer}"></footer>
+    <div th:replace="~{fragments/modals :: modals}"></div>
+    <script th:replace="~{fragments/modals :: modalScript}" th:attr="nonce=${cspNonce}"></script>
+    <script th:attr="nonce=${cspNonce}">
+        (function () {
+            // Shows the address a new post will get while the title is typed; the server makes the real one
+            const title = document.getElementById('title');
+            const slug = document.getElementById('slug');
+            const isNew = !document.querySelector('input[name="originalSlug"]').value;
+            function slugify(text) {
+                return text.replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
+            }
+            if (isNew) {
+                const update = () => { slug.placeholder = slugify(title.value) || 'made from the title'; };
+                title.addEventListener('input', update);
+                update();
+            }
+
+            const deleteForm = document.getElementById('deleteForm');
+            if (deleteForm) {
+                deleteForm.addEventListener('submit', (event) => {
+                    if (!window.confirm('Delete this post? This cannot be undone.')) {
+                        event.preventDefault();
+                    }
+                });
+            }
+
+            // Leaving with unsaved text asks first
+            const form = document.getElementById('postForm');
+            let dirty = false;
+            form.addEventListener('input', () => { dirty = true; });
+            form.addEventListener('submit', () => { dirty = false; });
+            window.addEventListener('beforeunload', (event) => {
+                if (dirty) {
+                    event.preventDefault();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

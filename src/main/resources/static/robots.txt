@@ -1,0 +1,9 @@
+# tmp0.cc - Temporary File Sharing
+User-agent: *
+Allow: /
+Disallow: /d/
+Disallow: /s/
+Disallow: /api/
+
+# Sitemap
+Sitemap: https://tmp0.cc/sitemap.xml

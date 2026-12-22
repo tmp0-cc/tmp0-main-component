@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delete File - tmp0.cc</title>
+    <meta name="robots" content="noindex, nofollow">
+    <!-- Open Graph / Discord Link Preview -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="tmp0.cc">
+    <meta property="og:title" content="Delete File - tmp0.cc">
+    <meta property="og:description" content="Delete a shared file from tmp0.cc.">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Delete File - tmp0.cc">
+    <meta name="twitter:description" content="Delete a shared file from tmp0.cc.">
+    <!-- Styles -->
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <!-- Last in head so utilities win over the rules above, as they did when the Tailwind
+         script injected its styles at runtime. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+    <main class="flex-1 flex flex-col justify-center items-center text-center px-6 relative z-10">
+        <a href="/" class="home-link mb-10" aria-label="tmp0.cc start page" th:insert="~{fragments/modals :: mark}"></a>
+
+        <!-- File Not Found -->
+        <div th:if="${notFound}" class="w-full max-w-md fade-in">
+            <h1 class="text-3xl font-semibold leading-tight tracking-tight mb-3">File not found</h1>
+            <p class="text-sm text-white/40 mb-8 break-words" th:text="${message} ?: 'This file does not exist or has already been deleted.'"></p>
+            <a href="/" class="btn-secondary inline-block px-6 py-3 text-sm font-semibold rounded-full">Back to start</a>
+        </div>
+
+        <!-- Delete Form -->
+        <div th:unless="${notFound}" id="deleteForm" class="w-full max-w-md fade-in">
+            <h1 class="text-3xl font-semibold leading-tight tracking-tight mb-3">Delete file</h1>
+            <p class="text-sm text-white/40 mb-8">It is removed for good. There is no way to get it back.</p>
+
+            <div class="glass rounded-2xl p-6 text-left">
+                <div class="mb-4">
+                    <label class="block text-xs text-white/40 mb-2">File ID</label>
+                    <div class="input-modern px-4 py-3 rounded-xl text-sm text-white/70 font-mono" th:text="${fileId}"></div>
+                </div>
+
+                <div class="mb-6">
+                    <label for="token" class="block text-xs text-white/40 mb-2">Delete token</label>
+                    <input type="text" id="token" placeholder="Your 32-character delete token"
+                        class="input-modern w-full px-4 py-3 text-sm rounded-xl text-white font-mono">
+                </div>
+
+                <div class="flex gap-3">
+                    <a href="/" class="flex-1 btn-secondary px-4 py-3 text-sm font-semibold rounded-full text-center">
+                        Cancel
+                    </a>
+                    <button id="deleteBtn" class="flex-[2] btn-danger px-4 py-3 text-sm font-semibold text-white rounded-full">
+                        Delete file
+                    </button>
+                </div>
+
+                <p id="errorMessage" class="hidden mt-4 text-xs text-red-400 bg-red-500/10 rounded-lg py-2 px-3"></p>
+            </div>
+        </div>
+
+        <!-- Success Message -->
+        <div id="successView" class="hidden w-full max-w-md fade-in">
+            <h1 class="text-3xl font-semibold leading-tight tracking-tight mb-3">File deleted</h1>
+            <p class="text-sm text-white/40 mb-8">The file has been removed for good.</p>
+            <a href="/" class="btn-secondary inline-block px-6 py-3 text-sm font-semibold rounded-full">Back to start</a>
+        </div>
+    </main>
+    <footer th:replace="~{fragments/modals :: footer}"></footer>
+
+    <!-- Modals -->
+    <div th:replace="~{fragments/modals :: modals}"></div>
+    <script th:replace="~{fragments/modals :: modalScript}" th:attr="nonce=${cspNonce}"></script>
+
+    <script th:inline="javascript" th:attr="nonce=${cspNonce}">
+        const fileId = /*[[${fileId}]]*/ '';
+
+        // Check for token in URL query parameter
+        const urlParams = new URLSearchParams(window.location.search);
+        const tokenFromUrl = urlParams.get('token');
+        if (tokenFromUrl) {
+            document.getElementById('token').value = tokenFromUrl;
+        }
+
+        document.getElementById('deleteBtn').addEventListener('click', async () => {
+            const token = document.getElementById('token').value.trim();
+            const errorEl = document.getElementById('errorMessage');
+            const deleteBtn = document.getElementById('deleteBtn');
+
+            // Validate token format
+            if (!token || token.length !== 32 || !/^[a-zA-Z0-9]+$/.test(token)) {
+                errorEl.textContent = 'Please enter a valid 32-character delete token';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            // Disable button during request
+            deleteBtn.disabled = true;
+            deleteBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Deleting...';
+            errorEl.classList.add('hidden');
+
+            try {
+                const response = await fetch(`/api/file/${fileId}?token=${encodeURIComponent(token)}`, {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    // Show success view
+                    document.getElementById('deleteForm').classList.add('hidden');
+                    document.getElementById('successView').classList.remove('hidden');
+                } else if (response.status === 429) {
+                    // Blocked due to too many attempts
+                    errorEl.innerHTML = '<i class="fa-solid fa-ban mr-1"></i>' + (data.error || 'Too many failed attempts. Please try again later.');
+                    errorEl.classList.remove('hidden');
+                    deleteBtn.disabled = true;
+                    deleteBtn.textContent = 'Blocked';
+                } else {
+                    // Failed attempt - show remaining attempts
+                    let errorMsg = data.error || 'Invalid delete token or file not found.';
+                    if (data.remainingAttempts !== undefined) {
+                        errorMsg += ` (${data.remainingAttempts} attempts remaining)`;
+                    }
+                    errorEl.textContent = errorMsg;
+                    errorEl.classList.remove('hidden');
+                    deleteBtn.disabled = false;
+                    deleteBtn.innerHTML = 'Delete file';
+                }
+            } catch (err) {
+                errorEl.textContent = 'Network error. Please try again.';
+                errorEl.classList.remove('hidden');
+                deleteBtn.disabled = false;
+                deleteBtn.innerHTML = 'Delete file';
+            }
+        });
+
+        // Allow Enter key to submit
+        document.getElementById('token').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('deleteBtn').click();
+            }
+        });
+    </script>
+</body>
+</html>

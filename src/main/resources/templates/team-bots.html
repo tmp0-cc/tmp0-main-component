@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Bot Patterns - tmp0.cc</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/solid.min.css">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/fontawesome.min.css">
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <style th:attr="nonce=${cspNonce}">
+        .tile-value { font-size: 24px; font-weight: 600; color: rgba(255,255,255,0.85); font-variant-numeric: tabular-nums; }
+        .tile-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.3); margin-top: 4px; }
+
+        .bot-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; }
+        .bot-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; color: rgba(255,255,255,0.9); }
+        .bot-meta { font-size: 11px; color: rgba(255,255,255,0.3); }
+        .bot-meta-right { margin-left: auto; }
+
+        .level { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+                 padding: 2px 8px; border-radius: 999px; }
+        .level-high { background: rgba(248,113,113,0.16); color: rgba(254,202,202,0.95); }
+        .level-medium { background: rgba(251,191,36,0.14); color: rgba(253,230,138,0.95); }
+        .level-low { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.6); }
+
+        .chip { font-size: 10px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.05);
+                color: rgba(255,255,255,0.5); white-space: nowrap; }
+        .chip-blocked { background: rgba(248,113,113,0.12); color: rgba(254,202,202,0.85); }
+
+        .findings { list-style: none; margin: 0 0 12px 0; padding: 0; display: grid; gap: 6px; }
+        .findings li { font-size: 13px; color: rgba(255,255,255,0.75); padding-left: 14px; position: relative; }
+        .findings li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 5px; height: 5px;
+                               border-radius: 50%; background: rgba(255,255,255,0.3); }
+        .finding-detail { display: block; font-size: 11px; color: rgba(255,255,255,0.35); }
+        .finding-weight { font-size: 10px; color: rgba(255,255,255,0.25); margin-left: 6px; }
+
+        .activity { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+
+        .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+                   padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.05); }
+        .actions form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
+        .act-btn { font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+        .act-select, .act-input { font-size: 12px; padding: 5px 10px; border-radius: 8px; }
+        .act-select { width: auto; }
+        .act-input { width: 190px; max-width: 100%; }
+        .act-input-wide { width: 230px; }
+        .act-input-narrow { width: 130px; }
+        .act-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: rgba(255,255,255,0.6); }
+        .criteria { display: flex; flex-wrap: wrap; gap: 4px; max-width: 460px; }
+        .chip-wrap { white-space: normal; overflow-wrap: anywhere; }
+
+        .plain-table { width: 100%; border-collapse: collapse; }
+        .plain-table th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.3);
+                          font-weight: 500; text-align: left; padding: 0 12px 8px 0; white-space: nowrap; }
+        .plain-table td { font-size: 12px; color: rgba(255,255,255,0.7); padding: 8px 12px 8px 0; vertical-align: middle;
+                          border-top: 1px solid rgba(255,255,255,0.04); font-variant-numeric: tabular-nums; }
+        .plain-table td.num, .plain-table th.num { text-align: right; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .muted { color: rgba(255,255,255,0.3); }
+        .table-scroll { overflow-x: auto; }
+        .table-scroll table { min-width: 640px; }
+
+        .notice { border-left: 2px solid rgba(74,222,128,0.5); }
+        .notice-error { border-left: 2px solid rgba(248,113,113,0.6); }
+
+        .bulk-bar { border-top: 0; padding-top: 0; margin-bottom: 14px; }
+        .bot-table td { vertical-align: top; white-space: nowrap; }
+        .bot-table td.findings-cell { max-width: 340px; white-space: normal; }
+        .findings-cell summary { cursor: pointer; color: rgba(255,255,255,0.75); }
+        .findings-cell details[open] summary { margin-bottom: 8px; }
+        .findings-cell .activity { margin-bottom: 0; }
+        .row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+        .row-actions form { margin: 0; }
+        .pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px;
+                 font-size: 12px; color: rgba(255,255,255,0.45); }
+
+        .rules { display: grid; gap: 6px; font-size: 12px; color: rgba(255,255,255,0.5); margin: 0; padding: 0; list-style: none; }
+        .rules strong { color: rgba(255,255,255,0.75); font-weight: 500; }
+    </style>
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+
+    <header class="w-full max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
+        <a href="/" class="home-link home-link-sm" aria-label="tmp0.cc start page" th:insert="~{fragments/modals :: mark}"></a>
+        <div class="flex items-center gap-6">
+            <a href="/dashboard" class="text-xs text-white/30 hover:text-white/60 transition-colors">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Dashboard
+            </a>
+            <div class="w-px h-5 bg-white/10"></div>
+            <form method="post" action="/logout" style="display:inline"><button type="submit" class="text-xs text-white/30 hover:text-white/60 transition-colors" style="background:none;border:0;padding:0;cursor:pointer">Logout</button></form>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl mx-auto px-4 pb-16 w-full"
+          th:with="q=|?level=${report.level}&amp;page=${report.clients.number}&amp;blocks=${report.blocks.number}|">
+
+        <th:block th:replace="~{fragments/team :: tabs('bots')}"></th:block>
+
+        <div class="glass rounded-2xl p-6 mb-6">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+                <div>
+                    <h1 class="text-2xl font-semibold tracking-tight">Bot patterns</h1>
+                    <p class="text-xs text-white/30 mt-1">
+                        Clients whose behaviour over the last <span th:text="${report.windowHours}">24</span> hours
+                        looks automated. Generated
+                        <span th:text="${#temporals.format(report.generatedAt, 'dd.MM.yyyy HH:mm:ss')}">now</span>.
+                    </p>
+                </div>
+                <a href="/team/stats/bots" class="text-xs text-white/30 hover:text-white/60 transition-colors">
+                    <i class="fa-solid fa-rotate mr-1"></i> Refresh
+                </a>
+            </div>
+        </div>
+
+        <div th:if="${notice}" class="glass rounded-xl p-4 mb-6 notice">
+            <p class="text-xs text-white/70"><i class="fa-solid fa-circle-check mr-1"></i>
+                <span th:text="${notice}">Done.</span></p>
+        </div>
+        <div th:if="${error}" class="glass rounded-xl p-4 mb-6 notice-error">
+            <p class="text-xs text-white/70"><i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                <span th:text="${error}">Something went wrong.</span></p>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
+            <div class="glass rounded-xl p-4">
+                <div class="tile-value" th:text="${@statsFormat.count(report.trackedClients)}">0</div>
+                <div class="tile-label">Clients with activity</div>
+            </div>
+            <div class="glass rounded-xl p-4">
+                <div class="tile-value" th:text="${@statsFormat.count(report.suspiciousClients)}">0</div>
+                <div class="tile-label">Suspicious</div>
+            </div>
+            <div class="glass rounded-xl p-4">
+                <div class="tile-value" th:text="${@statsFormat.count(report.highRiskClients)}">0</div>
+                <div class="tile-label">High risk</div>
+            </div>
+            <div class="glass rounded-xl p-4">
+                <div class="tile-value" th:text="${@statsFormat.count(report.blocks.total)}">0</div>
+                <div class="tile-label">Blocked now</div>
+            </div>
+        </div>
+
+        <!-- ========================= CLIENTS ========================= -->
+        <h2 class="text-xs uppercase tracking-wider text-white/30 mb-3">
+            <i class="fa-solid fa-robot mr-1"></i> Suspicious clients
+        </h2>
+
+        <nav class="team-tabs" aria-label="Filter by level">
+            <a th:each="lv : ${ {'all', 'high', 'medium', 'low'} }" class="team-tab"
+               th:href="@{/team/stats/bots(level=${lv})}"
+               th:classappend="${report.level == lv} ? 'is-active'"
+               th:attr="aria-current=${report.level == lv} ? 'page' : null"
+               th:text="${lv} + ' (' + (${lv == 'all'} ? ${report.suspiciousClients}
+                        : (${lv == 'high'} ? ${report.highRiskClients}
+                        : (${lv == 'medium'} ? ${report.mediumRiskClients} : ${report.lowRiskClients}))) + ')'">all (0)</a>
+        </nav>
+
+        <div th:if="${report.clients.total == 0}" class="glass rounded-xl p-5 mb-8">
+            <p class="text-xs text-white/40" th:if="${report.level == 'all'}">Nothing suspicious in the last <span th:text="${report.windowHours}">24</span> hours.</p>
+            <p class="text-xs text-white/40" th:unless="${report.level == 'all'}">No client at this level.</p>
+        </div>
+
+        <div th:unless="${report.clients.total == 0}" class="glass rounded-xl p-5 mb-8">
+            <!-- Toolbar: the row checkboxes belong to this form through form="bulk" -->
+            <form id="bulk" method="post" class="actions bulk-bar" th:action="|/team/stats/bots/block${q}|"
+                  th:data-confirm="'This affects all ' + ${report.clients.total} + ' clients in this filter, not only the ticked. It cannot be undone. Go ahead?'">
+                <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+                <select name="duration" class="input-modern act-select" aria-label="Block duration">
+                    <option value="1h">1 hour</option>
+                    <option value="24h" selected>24 hours</option>
+                    <option value="7d">7 days</option>
+                    <option value="restart">Until restart</option>
+                </select>
+                <input type="text" name="reason" maxlength="120" class="input-modern act-input"
+                       placeholder="Reason (optional)" aria-label="Reason">
+                <button type="submit" class="btn-danger act-btn" th:formaction="|/team/stats/bots/block${q}|">
+                    <i class="fa-solid fa-ban mr-1"></i>Block</button>
+                <button type="submit" class="btn-secondary act-btn" th:formaction="|/team/stats/bots/unblock${q}|">
+                    <i class="fa-solid fa-unlock mr-1"></i>Unblock</button>
+                <button type="submit" class="btn-secondary act-btn" th:formaction="|/team/stats/bots/purge${q}|">Delete uploads</button>
+                <button type="submit" class="btn-secondary act-btn" th:formaction="|/team/stats/bots/dismiss${q}|">
+                    <i class="fa-solid fa-trash mr-1"></i>Delete entries</button>
+                <label class="act-check"><input type="checkbox" name="all" value="true">
+                    <span th:text="'all ' + ${report.clients.total} + ' in this filter, not only the ticked'">all</span></label>
+            </form>
+
+            <div class="table-scroll">
+                <table class="plain-table bot-table">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="tick-all" aria-label="Tick every client on this page"></th>
+                            <th>Client</th>
+                            <th>Level</th>
+                            <th class="num">Score</th>
+                            <th class="num" title="A client is blocked automatically above a set score">Abuse</th>
+                            <th>Findings</th>
+                            <th>Last seen</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="c : ${report.clients.items}">
+                            <td><input type="checkbox" name="client" form="bulk" th:value="${c.id}"
+                                       th:attr="aria-label='Tick ' + ${c.shortId}"></td>
+                            <td class="mono" th:text="${c.shortId}">c-00000000</td>
+                            <td><span class="level" th:classappend="${c.level == 'high'} ? 'level-high' : (${c.level == 'medium'} ? 'level-medium' : 'level-low')" th:text="${c.level}">low</span></td>
+                            <td class="num" th:text="${c.score}">0</td>
+                            <td class="num" th:text="${c.abuseScore > 0} ? ${c.abuseScore} : '–'">–</td>
+                            <td class="findings-cell">
+                                <details>
+                                    <summary th:text="${#strings.listJoin(c.findings.![title], ', ')}">Findings</summary>
+                                    <ul class="findings">
+                                        <li th:each="f : ${c.findings}">
+                                            <span th:text="${f.title}">Finding</span><span class="finding-weight" th:text="'+' + ${f.weight}">+0</span>
+                                            <span class="finding-detail" th:text="${f.detail}">detail</span>
+                                        </li>
+                                    </ul>
+                                    <div class="activity">
+                    <span class="chip" th:if="${c.activity.files > 0}" th:text="${@statsFormat.count(c.activity.files)} + ' files'"></span>
+                    <span class="chip" th:if="${c.activity.pastes > 0}" th:text="${@statsFormat.count(c.activity.pastes)} + ' pastes'"></span>
+                    <span class="chip" th:if="${c.activity.bytes > 0}" th:text="${@statsFormat.bytes(c.activity.bytes)}"></span>
+                    <span class="chip" th:if="${c.activity.lookupMisses > 0}" th:text="${@statsFormat.count(c.activity.lookupMisses)} + ' guessed links'"></span>
+                    <span class="chip" th:if="${c.activity.probes > 0}" th:text="${@statsFormat.count(c.activity.probes)} + ' missing pages'"></span>
+                    <span class="chip" th:if="${c.activity.authFails > 0}" th:text="${@statsFormat.count(c.activity.authFails)} + ' wrong passwords'"></span>
+                    <span class="chip" th:if="${c.activity.rateLimited > 0}" th:text="${@statsFormat.count(c.activity.rateLimited)} + ' rate limited'"></span>
+                    <span class="chip" th:if="${c.activity.refused > 0}" th:text="${@statsFormat.count(c.activity.refused)} + ' refused'"></span>
+                    <span class="chip" th:if="${c.activity.scriptedWrites > 0}" th:text="${@statsFormat.count(c.activity.scriptedWrites)} + ' scripted form posts'"></span>
+                    <span class="chip" th:if="${c.activity.blockedRequests > 0}" th:text="${@statsFormat.count(c.activity.blockedRequests)} + ' while blocked'"></span>
+                                        <span class="chip" th:text="'first seen ' + ${#temporals.format(c.firstSeen, 'dd.MM. HH:mm')}">first</span>
+                                    </div>
+                                </details>
+                            </td>
+                            <td th:text="${#temporals.format(c.lastSeen, 'dd.MM. HH:mm')}">last</td>
+                            <td>
+                                <span th:if="${c.block != null}" class="chip chip-blocked"
+                                      th:text="${c.block.until == null} ? 'blocked until restart'
+                                            : ('blocked until ' + ${#temporals.format(c.block.until, 'dd.MM. HH:mm')})">blocked</span>
+                                <span th:if="${c.block == null}" class="muted">–</span>
+                            </td>
+                            <td class="row-actions">
+                                <form th:if="${c.isBlocked()}" method="post" th:action="|/team/stats/bots/unblock${q}|">
+                                    <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+                                    <input type="hidden" name="client" th:value="${c.id}">
+                                    <button type="submit" class="btn-secondary act-btn">Unblock</button>
+                                </form>
+                                <form th:if="${c.canPurge()}" method="post" th:action="|/team/stats/bots/purge${q}|">
+                                    <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+                                    <input type="hidden" name="client" th:value="${c.id}">
+                                    <button type="submit" class="btn-secondary act-btn"
+                                            th:title="${c.purgeableFiles} + ' files, ' + ${c.purgeablePastes} + ' pastes'"
+                                            th:text="'Delete uploads (' + ${c.purgeableFiles + c.purgeablePastes} + ')'">Delete uploads</button>
+                                </form>
+                                <form th:if="${c.repeatedContent != null && !c.repeatedContentBlocklisted}" method="post" th:action="|/team/stats/bots/content${q}|">
+                                    <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+                                    <input type="hidden" name="hash" th:value="${c.repeatedContent}">
+                                    <button type="submit" class="btn-secondary act-btn"
+                                            th:text="${c.repeatedContentIsFile} ? ('Block ' + ${c.repeatedContentShort()})
+                                                    : ('Delete copies of ' + ${c.repeatedContentShort()})">Block content</button>
+                                </form>
+                                <form method="post" th:action="|/team/stats/bots/dismiss${q}|">
+                                    <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+                                    <input type="hidden" name="client" th:value="${c.id}">
+                                    <button type="submit" class="btn-secondary act-btn" title="Delete the entry: a false alarm"
+                                            th:attr="aria-label='Delete the entry for ' + ${c.shortId}"><i class="fa-solid fa-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <nav th:if="${report.clients.pages > 1}" class="pager" aria-label="Pages of clients">
+                <a th:if="${report.clients.hasPrevious()}" class="btn-secondary act-btn"
+                   th:href="@{/team/stats/bots(level=${report.level},page=${report.clients.number - 1},blocks=${report.blocks.number})}">‹ Previous</a>
+                <span th:text="'Page ' + ${report.clients.number} + ' of ' + ${report.clients.pages}">Page 1 of 1</span>
+                <a th:if="${report.clients.hasNext()}" class="btn-secondary act-btn"
+                   th:href="@{/team/stats/bots(level=${report.level},page=${report.clients.number + 1},blocks=${report.blocks.number})}">Next ›</a>
+            </nav>
+        </div>
+        <script th:attr="nonce=${cspNonce}">
+            document.getElementById('tick-all')?.addEventListener('change', e => {
+                document.querySelectorAll('input[name="client"][form="bulk"]').forEach(box => { box.checked = e.target.checked; });
+            });
+            // Deleting uploads or entries for a whole filter cannot be taken back: ask once
+            document.getElementById('bulk')?.addEventListener('submit', e => {
+                const action = e.submitter?.getAttribute('formaction') || '';
+                if (e.target.elements.all.checked && /\/(purge|dismiss)\?/.test(action)
+                        && !window.confirm(e.target.dataset.confirm)) {
+                    e.preventDefault();
+                }
+            });
+        </script>
+
+        <!-- ===================== REPEATED CONTENT ===================== -->
+        <h2 class="text-xs uppercase tracking-wider text-white/30 mb-3">
+            <i class="fa-solid fa-copy mr-1"></i> Repeated content
+        </h2>
+
+        <div class="glass rounded-xl p-5 mb-8">
+            <p class="text-[11px] text-white/30 mb-4">
+                The same bytes uploaded at least three times in the last <span th:text="${report.windowHours}">24</span> hours,
+                or stored three times or more right now. Blocking puts a file's hash on the upload blocklist and deletes
+                every copy, whoever uploaded it. Encrypted uploads differ every time and cannot appear here.
+            </p>
+            <p th:if="${report.repeatedContent.isEmpty()}" class="text-xs text-white/40">No repeated content.</p>
+            <div th:unless="${report.repeatedContent.isEmpty()}" class="table-scroll">
+                <table class="plain-table">
+                    <thead>
+                        <tr>
+                            <th>Content</th>
+                            <th class="num">Uploads</th>
+                            <th class="num">Clients</th>
+                            <th class="num">Size</th>
+                            <th class="num" title="Files stored now, plus pastes from the last 24 hours">Copies</th>
+                            <th>Last seen</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="ct : ${report.repeatedContent}">
+                            <td>
+                                <span class="mono" th:text="${ct.shortHash}" th:title="${ct.hash}">abc</span>
+                                <span class="muted" th:text="${ct.file} ? ' file' : ' paste'"> file</span>
+                            </td>
+                            <td class="num" th:text="${ct.uploads > 0} ? ${@statsFormat.count(ct.uploads)} : '–'">0</td>
+                            <td class="num" th:text="${ct.clients > 0} ? ${@statsFormat.count(ct.clients)} : '–'">0</td>
+                            <td class="num" th:text="${ct.file} ? ${@statsFormat.bytes(ct.size)} : (${@statsFormat.count(ct.size)} + ' chars')">0</td>
+                            <td class="num" th:text="${@statsFormat.count(ct.storedCopies + ct.rememberedPastes)}">0</td>
+                            <td th:text="${ct.lastSeen != null} ? ${#temporals.format(ct.lastSeen, 'dd.MM. HH:mm')} : '–'">–</td>
+                            <td class="num">
+                                <span th:if="${ct.blocklisted && !ct.canDelete()}" class="chip">on blocklist</span>
+                                <form th:if="${!ct.blocklisted || ct.canDelete()}" method="post" th:action="|/team/stats/bots/content${q}|">
+                                    <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+                                    <input type="hidden" name="hash" th:value="${ct.hash}">
+                                    <button type="submit" class="btn-secondary act-btn"
+                                            th:text="${ct.file && !ct.blocklisted} ? 'Block + delete copies' : 'Delete copies'">Block</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ========================== BLOCKS ========================== -->
+        <h2 class="text-xs uppercase tracking-wider text-white/30 mb-3">
+            <i class="fa-solid fa-lock mr-1"></i> Blocked clients
+        </h2>
+
+        <div class="glass rounded-xl p-5 mb-3">
+            <p th:if="${report.blocks.total == 0}" class="text-xs text-white/40">Nobody is blocked.</p>
+            <div th:unless="${report.blocks.total == 0}" class="table-scroll">
+                <table class="plain-table">
+                    <thead>
+                        <tr>
+                            <th>Client</th>
+                            <th>Reason</th>
+                            <th>By</th>
+                            <th>Since</th>
+                            <th>Until</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="b : ${report.blocks.items}">
+                            <td class="mono" th:text="${b.shortId}">c-00000000</td>
+                            <td th:text="${b.reason}">reason</td>
+                            <td th:text="${b.isAutomatic()} ? 'automatic' : ${b.by}">team</td>
+                            <td th:text="${#temporals.format(b.since, 'dd.MM. HH:mm')}">since</td>
+                            <td th:text="${b.until == null} ? 'restart' : ${#temporals.format(b.until, 'dd.MM. HH:mm')}">until</td>
+                            <td class="num">
+                                <form method="post" th:action="|/team/stats/bots/unblock${q}|">
+                                    <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+                                    <input type="hidden" name="client" th:value="${b.id}">
+                                    <button type="submit" class="btn-secondary act-btn">Unblock</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <nav th:if="${report.blocks.pages > 1}" class="pager" aria-label="Pages of blocks">
+                <a th:if="${report.blocks.hasPrevious()}" class="btn-secondary act-btn"
+                   th:href="@{/team/stats/bots(level=${report.level},page=${report.clients.number},blocks=${report.blocks.number - 1})}">‹ Previous</a>
+                <span th:text="'Page ' + ${report.blocks.number} + ' of ' + ${report.blocks.pages}">Page 1 of 1</span>
+                <a th:if="${report.blocks.hasNext()}" class="btn-secondary act-btn"
+                   th:href="@{/team/stats/bots(level=${report.level},page=${report.clients.number},blocks=${report.blocks.number + 1})}">Next ›</a>
+            </nav>
+        </div>
+
+        <div class="glass rounded-xl p-5 mb-8">
+            <h3 class="text-xs uppercase tracking-wider text-white/40 mb-2">Block an address</h3>
+            <p class="text-[11px] text-white/30 mb-3">
+                For an address you know from elsewhere, such as an abuse report. It is hashed the moment you send it,
+                like every request's address, and only the hash is kept.
+            </p>
+            <div class="actions">
+                <form method="post" th:action="|/team/stats/bots/block-address${q}|">
+                    <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+                    <input type="text" name="address" required maxlength="45" class="input-modern act-input mono"
+                           placeholder="IPv4 or IPv6 address" aria-label="IP address" autocomplete="off">
+                    <select name="duration" class="input-modern act-select" aria-label="Block duration">
+                        <option value="1h">1 hour</option>
+                        <option value="24h" selected>24 hours</option>
+                        <option value="7d">7 days</option>
+                        <option value="restart">Until restart</option>
+                    </select>
+                    <input type="text" name="reason" maxlength="120" class="input-modern act-input act-input-wide"
+                           placeholder="Reason (optional)" aria-label="Reason">
+                    <button type="submit" class="btn-danger act-btn"><i class="fa-solid fa-ban mr-1"></i>Block</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ====================== UPLOAD PATTERNS ===================== -->
+        <h2 class="text-xs uppercase tracking-wider text-white/30 mb-3">
+            <i class="fa-solid fa-filter mr-1"></i> Upload patterns
+        </h2>
+
+        <div class="glass rounded-xl p-5 mb-3">
+            <p class="text-[11px] text-white/30 mb-4">
+                An upload that meets every criterion of a pattern is refused on every upload route, before anything is
+                stored. Meant for senders whose content differs every time, such as stolen data in a password-protected
+                ZIP, which the hash blocklist cannot catch. The uploader only learns that the upload was blocked, not by
+                which pattern. Blocked counts since the last restart.
+            </p>
+            <p th:if="${uploadPatterns.isEmpty()}" class="text-xs text-white/40">No upload patterns.</p>
+            <div th:unless="${uploadPatterns.isEmpty()}" class="table-scroll">
+                <table class="plain-table">
+                    <thead>
+                        <tr>
+                            <th>Pattern</th>
+                            <th>Criteria</th>
+                            <th class="num">Blocked</th>
+                            <th>Last</th>
+                            <th>Added</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="l : ${uploadPatterns}" th:with="p=${l.pattern}">
+                            <td th:text="${p.name}">name</td>
+                            <td>
+                                <div class="criteria">
+                                    <span class="chip mono" th:if="${p.fileName != null}" th:text="${p.fileName}">archive.zip</span>
+                                    <span class="chip chip-wrap mono" th:if="${p.userAgent != null}" th:text="'UA ' + ${p.userAgent}">UA</span>
+                                    <span class="chip" th:if="${p.maxDownloads != null}" th:text="'max. ' + ${p.maxDownloads} + ' download(s)'">1</span>
+                                    <span class="chip" th:if="${p.expires != null}" th:text="'expires ' + ${p.expires}">1d</span>
+                                    <span class="chip" th:if="${p.encryptedZip}">encrypted ZIP</span>
+                                </div>
+                            </td>
+                            <td class="num" th:text="${@statsFormat.count(l.blocked)}">0</td>
+                            <td th:text="${l.lastBlocked != null} ? ${#temporals.format(l.lastBlocked, 'dd.MM. HH:mm')} : '–'">–</td>
+                            <td th:text="${p.createdBy} + (${p.createdAt != null} ? ', ' + ${#temporals.format(p.createdAt, 'dd.MM.yyyy')} : '')">team</td>
+                            <td class="num">
+                                <form method="post" th:action="|/team/stats/bots/patterns/delete${q}|">
+                                    <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+                                    <input type="hidden" name="id" th:value="${p.id}">
+                                    <button type="submit" class="btn-secondary act-btn">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="glass rounded-xl p-5 mb-8">
+            <h3 class="text-xs uppercase tracking-wider text-white/40 mb-2">Add a pattern</h3>
+            <p class="text-[11px] text-white/30 mb-3">
+                Leave a field empty to match anything. The file name ignores case; the User-Agent has to match exactly.
+                "Encrypted ZIP" is a ZIP with a password-protected entry near its start.
+            </p>
+            <div class="actions">
+                <form method="post" th:action="|/team/stats/bots/patterns${q}|">
+                    <input type="hidden" name="csrfToken" th:value="${csrfToken}">
+                    <input type="text" name="name" required maxlength="120" class="input-modern act-input act-input-wide"
+                           placeholder="Name, e.g. the malware" aria-label="Pattern name" autocomplete="off">
+                    <input type="text" name="fileName" maxlength="255" class="input-modern act-input mono"
+                           placeholder="File name" aria-label="File name" autocomplete="off">
+                    <input type="text" name="userAgent" maxlength="512" class="input-modern act-input act-input-wide mono"
+                           placeholder="User-Agent (exact)" aria-label="User-Agent" autocomplete="off">
+                    <input type="number" name="maxDownloads" min="1" class="input-modern act-input act-input-narrow"
+                           placeholder="Max. downloads" aria-label="Download limit">
+                    <select name="expires" class="input-modern act-select" aria-label="Expiry">
+                        <option value="" selected>Any expiry</option>
+                        <option value="1h">1 hour</option>
+                        <option value="6h">6 hours</option>
+                        <option value="12h">12 hours</option>
+                        <option value="1d">1 day</option>
+                        <option value="3d">3 days</option>
+                        <option value="7d">7 days</option>
+                        <option value="14d">14 days</option>
+                        <option value="30d">30 days</option>
+                    </select>
+                    <label class="act-check"><input type="checkbox" name="encryptedZip" value="true"> Encrypted ZIP</label>
+                    <button type="submit" class="btn-danger act-btn"><i class="fa-solid fa-ban mr-1"></i>Block uploads like this</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ======================= HOW IT WORKS ======================= -->
+        <h2 class="text-xs uppercase tracking-wider text-white/30 mb-3">
+            <i class="fa-solid fa-circle-info mr-1"></i> What counts as a pattern
+        </h2>
+        <div class="glass rounded-xl p-5">
+            <ul class="rules">
+                <li><strong>Same content</strong> uploaded several times; for encrypted uploads, many of exactly the same size.</li>
+                <li><strong>Bursts</strong> of uploads within a minute, or very many within the day.</li>
+                <li><strong>Clockwork</strong>: a series of uploads whose gaps hardly vary.</li>
+                <li><strong>Guessing</strong> links or delete tokens that do not exist; <strong>probing</strong> pages that do not exist.</li>
+                <li><strong>Wrong passwords</strong>, more than a person mistypes.</li>
+                <li><strong>Pushing limits</strong>: rate-limit hits, refused uploads, form submissions from a script, or requests while blocked.</li>
+                <li>The exact numbers are the base values in <span class="mono">BotPatternService</span> times <span class="mono">DETECTION_TOLERANCE</span>.</li>
+            </ul>
+            <p class="text-[11px] text-white/30 mt-4">
+                Clients appear under a pseudonym derived from the HMAC hash of their address; the address itself is never stored
+                or shown. What is shown here lives in memory only, covers the last <span th:text="${report.windowHours}">24</span>
+                hours and is gone after a restart, blocks included; only the upload patterns are kept, in
+                <span class="mono">upload-patterns.json</span> in the data directory. A block refuses every request except the team pages.
+            </p>
+        </div>
+
+    </main>
+
+    <footer class="w-full max-w-6xl mx-auto px-6 py-6 text-center">
+        <p class="text-[10px] text-white/20">
+            Visible to <span th:text="${teamMemberCount}">0</span> team member(s).
+        </p>
+    </footer>
+
+</body>
+</html>

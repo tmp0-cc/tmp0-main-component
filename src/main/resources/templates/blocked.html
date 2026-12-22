@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <title>Too many attempts — tmp0.cc</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <!-- Last in head so utilities win over the rules above, as they did when the Tailwind
+         script injected its styles at runtime. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex items-center justify-center font-sans antialiased px-6">
+    <div class="w-full max-w-md text-center">
+        <h1 class="text-3xl font-semibold leading-tight tracking-tight mb-3">Too many attempts</h1>
+        <p class="text-sm text-white/40 leading-relaxed mb-8" th:text="${reason}">
+            Please try again in a few minutes.
+        </p>
+        <a href="/" class="btn-secondary inline-block px-6 py-3 rounded-full text-sm font-semibold">Back to start</a>
+        <p class="text-xs text-white/40 leading-relaxed mt-10">Imprint: Niklas Holfert, c/o IP-Management #3097, Ludwig-Erhard-Str. 18, 20459 Hamburg, Germany, <a href="mailto:support@tmp0.cc" class="underline">support@tmp0.cc</a></p>
+    </div>
+</body>
+</html>

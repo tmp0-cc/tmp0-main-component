@@ -1,0 +1,11 @@
+{
+  "name": "tmp0-frontend-build",
+  "private": true,
+  "description": "Builds static/css/tailwind.css. Only needed when CSS classes change, never at runtime.",
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.js -i input.css -o ../src/main/resources/static/css/tailwind.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

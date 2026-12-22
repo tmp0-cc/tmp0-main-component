@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <title>Blog - tmp0.cc</title>
+    <meta name="description" content="How tmp0 works, what we changed and why.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" th:href="${siteUrl} + '/blog'">
+    <link rel="alternate" type="application/rss+xml" title="tmp0.cc Blog" href="/blog/rss.xml">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="tmp0.cc">
+    <meta property="og:url" th:content="${siteUrl} + '/blog'">
+    <meta property="og:title" content="tmp0.cc Blog">
+    <meta property="og:description" content="How tmp0 works, what we changed and why.">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <link rel="stylesheet" href="/css/blog.css?v=1">
+    <!-- Last in head so utilities win over the rules above. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+    <main class="blog-main fade-in">
+        <div class="blog-topbar">
+            <div class="blog-brand">
+                <a href="/" class="home-link home-link-sm" aria-label="tmp0.cc start page" th:insert="~{fragments/modals :: mark}"></a>
+                <h1 class="blog-brand-name">Blog</h1>
+            </div>
+            <div class="blog-actions">
+                <a th:if="${isTeamMember}" href="/team/blog/new" class="btn-secondary blog-pill">New post</a>
+                <a href="/blog/rss.xml" class="btn-secondary blog-pill"><svg th:replace="~{fragments/blog :: rss-icon}"></svg>RSS</a>
+            </div>
+        </div>
+        <p class="blog-intro">How tmp0 works, what we changed and why. Encryption, transparency and the small decisions in between.</p>
+
+        <ul th:unless="${posts.isEmpty()}" class="blog-posts">
+            <li th:each="post : ${posts}">
+                <a class="blog-post-link" th:href="@{/blog/{slug}(slug=${post.slug})}">
+                    <div th:replace="~{fragments/blog :: meta(${post})}"></div>
+                    <h2 class="blog-post-title" th:text="${post.title}">Title</h2>
+                    <p class="blog-excerpt" th:text="${post.summary}">Summary</p>
+                </a>
+            </li>
+        </ul>
+
+        <div th:if="${posts.isEmpty()}" class="blog-empty">
+            <h2>Nothing here yet</h2>
+            <p>The first post is on its way. Subscribe to the RSS feed to hear about it.</p>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/modals :: footer}"></footer>
+    <div th:replace="~{fragments/modals :: modals}"></div>
+    <script th:replace="~{fragments/modals :: modalScript}" th:attr="nonce=${cspNonce}"></script>
+</body>
+</html>

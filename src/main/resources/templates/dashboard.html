@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Dashboard - tmp0.cc</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/solid.min.css">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/fontawesome.min.css">
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <style th:attr="nonce=${cspNonce}">
+.detail-row { display: none; }
+        .detail-row.open { display: block; }
+        .card-toggle { cursor: pointer; user-select: none; }
+        .card-toggle:hover { background: rgba(255,255,255,0.05); }
+        .chevron { transition: transform 0.2s ease; }
+        .chevron.open { transform: rotate(90deg); }
+        .copy-btn { transition: all 0.15s ease; }
+        .copy-btn:hover { background: rgba(255,255,255,0.1); }
+        .copy-btn.copied { color: rgba(74,222,128,0.8) !important; }
+        .delete-item-btn { transition: all 0.15s ease; opacity: 0; }
+        .glass:hover .delete-item-btn { opacity: 1; }
+        .delete-item-btn:hover { color: rgba(248,113,113,0.9) !important; background: rgba(248,113,113,0.1); }
+        /* Dark-themed select dropdown — without these the open menu uses
+           the OS light theme and ends up unreadable on this dark page. */
+        select.dashboard-select {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-opacity='0.4' stroke-width='1.5' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            padding-right: 28px !important;
+        }
+        select.dashboard-select:hover {
+            color: rgba(255, 255, 255, 0.8);
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+        select.dashboard-select:focus {
+            color: rgba(255, 255, 255, 0.85);
+            border-color: rgba(255, 255, 255, 0.25);
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+        select.dashboard-select option {
+            background-color: #141414;
+            color: rgba(255, 255, 255, 0.85);
+            padding: 8px 12px;
+        }
+        select.dashboard-select option:hover,
+        select.dashboard-select option:checked {
+            background-color: #1f1f1f;
+            color: #fff;
+        }
+    </style>
+    <!-- Last in head so utilities win over the rules above, as they did when the Tailwind
+         script injected its styles at runtime. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Header -->
+    <header class="w-full max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
+        <a href="/" class="home-link home-link-sm" aria-label="tmp0.cc start page" th:insert="~{fragments/modals :: mark}"></a>
+        <div class="flex items-center gap-6">
+            <div class="flex items-center gap-3">
+                <img th:src="${avatarUrl}" alt="Avatar" data-avatar
+                     class="w-8 h-8 rounded-full border border-white/10">
+                <span class="text-sm text-white/60" th:text="${discordUser.username}">username</span>
+            </div>
+            <div class="w-px h-5 bg-white/10"></div>
+            <form method="post" action="/logout" style="display:inline"><button type="submit" class="text-xs text-white/30 hover:text-white/60 transition-colors" style="background:none;border:0;padding:0;cursor:pointer">Logout</button></form>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl mx-auto px-4 pb-16 w-full">
+        <!-- User Info Card -->
+        <div class="glass rounded-2xl p-6 mb-8">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+                <div class="flex items-center gap-4">
+                    <img th:src="${avatarUrl}" alt="Avatar" data-avatar
+                         class="w-16 h-16 rounded-full border-2 border-white/10">
+                    <div>
+                        <h1 class="text-xl font-semibold" th:text="${discordUser.username}">Username</h1>
+                        <p class="text-xs text-white/30 mt-1">
+                            Member since <span th:text="${#temporals.format(discordUser.createdAt, 'dd.MM.yyyy')}">01.01.2024</span>
+                            <span th:if="${discordUser.lastLoginAt != null}" class="ml-2">
+                                &middot; Last login <span th:text="${#temporals.format(discordUser.lastLoginAt, 'dd.MM.yyyy HH:mm')}"></span>
+                            </span>
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <a th:if="${isTeamMember}" href="/team/stats" class="btn-secondary px-4 py-2 rounded-full text-xs font-semibold">Team</a>
+                    <a id="exportBtn" href="/dashboard/export" class="btn-secondary px-4 py-2 rounded-full text-xs font-semibold">Export data</a>
+                    <button id="showDeleteBtn" class="px-3 py-2 text-xs text-red-400/70 hover:text-red-400 transition-colors cursor-pointer">Delete account</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Overview -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8" th:if="${hasContent}">
+            <div class="glass rounded-xl p-4 text-center">
+                <div class="text-lg font-semibold text-white/80" th:text="${totalItems}">0</div>
+                <div class="text-[10px] text-white/30 uppercase tracking-wider mt-1">Items</div>
+            </div>
+            <div class="glass rounded-xl p-4 text-center">
+                <div class="text-lg font-semibold text-white/80" th:text="${#numbers.formatDecimal(totalStorage / 1048576.0, 1, 1) + ' MB'}">0 MB</div>
+                <div class="text-[10px] text-white/30 uppercase tracking-wider mt-1">Storage</div>
+            </div>
+            <div class="glass rounded-xl p-4 text-center">
+                <div class="text-lg font-semibold text-white/80" th:text="${totalDownloads}">0</div>
+                <div class="text-[10px] text-white/30 uppercase tracking-wider mt-1">Downloads</div>
+            </div>
+            <div class="glass rounded-xl p-4 text-center">
+                <div class="text-lg font-semibold text-white/80" th:text="${totalViews}">0</div>
+                <div class="text-[10px] text-white/30 uppercase tracking-wider mt-1">Views</div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="flex flex-wrap gap-2 mb-8">
+            <a href="/paste" class="btn-secondary px-5 py-2.5 rounded-full text-sm font-semibold">Paste text</a>
+            <a href="/transfer" class="btn-secondary px-5 py-2.5 rounded-full text-sm font-semibold">Direct transfer</a>
+            <a href="/" class="btn-primary px-5 py-2.5 rounded-full text-sm font-semibold text-black">Upload files</a>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="flex flex-wrap items-center gap-3 mb-6" th:if="${hasContent}">
+            <div class="relative flex-1 min-w-[200px] max-w-md">
+                <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-white/20 text-xs"></i>
+                <input id="searchInput" type="text" placeholder="Search by name, ID, or URL..."
+                       class="w-full pl-9 pr-3 py-2 rounded-full bg-white/5 border border-white/10 text-sm text-white/70 placeholder-white/20 focus:outline-none focus:border-white/20 transition-colors">
+            </div>
+            <select id="sortSelect" class="dashboard-select px-4 py-2 rounded-full bg-white/5 border border-white/10 text-xs text-white/60 focus:outline-none cursor-pointer transition-colors">
+                <option value="date-desc">Newest first</option>
+                <option value="date-asc">Oldest first</option>
+                <option value="name-asc">Name A-Z</option>
+                <option value="name-desc">Name Z-A</option>
+                <option value="size-desc">Largest first</option>
+            </select>
+        </div>
+
+        <!-- Uploads Section -->
+        <section class="mb-8 content-section" data-section="uploads" th:if="${!uploads.isEmpty()}">
+            <h2 class="text-base font-semibold tracking-tight mb-4">Uploads
+                <span class="text-white/20 ml-1 section-count" th:text="'(' + ${uploads.size()} + ')'"></span>
+            </h2>
+            <div class="space-y-2">
+                <div th:each="file,iter : ${uploads}" class="glass rounded-xl overflow-hidden content-item"
+                     th:data-name="${file.originalFileName}" th:data-id="${file.fileId}"
+                     th:data-date="${file.uploadedAt}" th:data-size="${file.fileSize}"
+                     th:data-type="file">
+                    <div class="p-4 flex items-center justify-between gap-4 card-toggle" th:data-target="'file-' + ${iter.index}">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                            <i class="fa-solid fa-chevron-right text-[10px] text-white/20 chevron" th:id="'chevron-file-' + ${iter.index}"></i>
+                            <div class="min-w-0 flex-1">
+                                <span class="text-sm font-medium text-white/80 truncate block item-name" th:text="${file.originalFileName}">file.txt</span>
+                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-white/30">
+                                    <span th:text="${#numbers.formatDecimal(file.fileSize / 1048576.0, 1, 1) + ' MB'}">1.0 MB</span>
+                                    <span th:text="${file.downloadCount + ' DL'}">0 DL</span>
+                                    <span th:text="${file.viewCount + ' views'}">0 views</span>
+                                    <span th:if="${file.clientEncrypted}" class="chip">E2EE</span>
+                                    <span th:if="${file.burnAfterReading}" class="chip">Burn after reading</span>
+                                    <span th:if="${file.passwordProtected}" class="chip">Password</span>
+                                    <span th:if="${file.maxDownloads != null}" class="chip" th:text="'Max ' + ${file.maxDownloads} + ' DL'">Max DL</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <button class="delete-item-btn text-red-400/40 text-xs px-2 py-1 rounded cursor-pointer"
+                                    th:data-type="file" th:data-id="${file.fileId}" title="Delete">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                            <div class="text-right flex-shrink-0">
+                                <div class="text-xs text-white/20" th:text="${#temporals.format(file.uploadedAt, 'dd.MM.yyyy HH:mm')}">01.01.2024</div>
+                                <div class="text-xs mt-0.5 text-white/20">
+                                    <span th:text="'Expires ' + ${#temporals.format(file.expiresAt, 'dd.MM.yyyy')}">Expires 01.01.2024</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="detail-row border-t border-white/5 px-4 py-3 bg-white/[0.01]" th:id="'file-' + ${iter.index}">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <div class="flex items-center gap-2">
+                                <span class="text-white/25 w-20 flex-shrink-0">Download</span>
+                                <code class="text-white/50 truncate flex-1" th:text="'https://tmp0.cc/d/' + ${file.fileId}">link</code>
+                                <button class="copy-btn text-white/20 px-1.5 py-0.5 rounded" th:data-copy="'https://tmp0.cc/d/' + ${file.fileId}"><i class="fa-solid fa-copy"></i></button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-white/25 w-20 flex-shrink-0">Delete Page</span>
+                                <code class="text-white/50 truncate flex-1" th:text="'https://tmp0.cc/delete/' + ${file.fileId}">link</code>
+                                <button class="copy-btn text-white/20 px-1.5 py-0.5 rounded" th:data-copy="'https://tmp0.cc/delete/' + ${file.fileId}"><i class="fa-solid fa-copy"></i></button>
+                            </div>
+                            <div class="flex items-center gap-2" th:if="${file.deleteToken != null}">
+                                <span class="text-white/25 w-20 flex-shrink-0">Delete Token</span>
+                                <code class="text-white/50 truncate flex-1 font-mono" th:text="${file.deleteToken}">token</code>
+                                <button class="copy-btn text-white/20 px-1.5 py-0.5 rounded" th:data-copy="${file.deleteToken}"><i class="fa-solid fa-copy"></i></button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-white/25 w-20 flex-shrink-0">File ID</span>
+                                <code class="text-white/50 font-mono" th:text="${file.fileId}">abc123</code>
+                                <button class="copy-btn text-white/20 px-1.5 py-0.5 rounded" th:data-copy="${file.fileId}"><i class="fa-solid fa-copy"></i></button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-white/25 w-20 flex-shrink-0">Content Type</span>
+                                <span class="text-white/40" th:text="${file.contentType}">application/octet-stream</span>
+                            </div>
+                            <div class="flex items-center gap-2" th:if="${file.scanStatus != null}">
+                                <span class="text-white/25 w-20 flex-shrink-0">Scan</span>
+                                <span th:classappend="${file.scanStatus == 'CLEAN' ? 'text-green-400/60' : (file.scanStatus == 'INFECTED' ? 'text-red-400/60' : 'text-white/40')}" th:text="${file.scanStatus}">PENDING</span>
+                            </div>
+                            <div class="flex items-center gap-2" th:if="${file.note != null && !file.note.isEmpty()}">
+                                <span class="text-white/25 w-20 flex-shrink-0">Note</span>
+                                <span class="text-white/40" th:text="${file.note}">note</span>
+                            </div>
+                            <div class="flex items-center gap-2" th:if="${file.fileHash != null}">
+                                <span class="text-white/25 w-20 flex-shrink-0">SHA-256</span>
+                                <code class="text-white/30 truncate flex-1 font-mono text-[10px]" th:text="${file.fileHash}">hash</code>
+                                <button class="copy-btn text-white/20 px-1.5 py-0.5 rounded" th:data-copy="${file.fileHash}"><i class="fa-solid fa-copy"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pastes Section -->
+        <section class="mb-8 content-section" data-section="snippets" th:if="${!snippets.isEmpty()}">
+            <h2 class="text-base font-semibold tracking-tight mb-4">Pastes
+                <span class="text-white/20 ml-1 section-count" th:text="'(' + ${snippets.size()} + ')'"></span>
+            </h2>
+            <div class="space-y-2">
+                <div th:each="snippet,iter : ${snippets}" class="glass rounded-xl overflow-hidden content-item"
+                     th:data-name="${snippet.title != null && !snippet.title.isEmpty() ? snippet.title : 'Untitled Snippet'}"
+                     th:data-id="${snippet.snippetId}" th:data-date="${snippet.uploadedAt}" th:data-size="${snippet.charCount}"
+                     th:data-type="snippet">
+                    <div class="p-4 flex items-center justify-between gap-4 card-toggle" th:data-target="'snip-' + ${iter.index}">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                            <i class="fa-solid fa-chevron-right text-[10px] text-white/20 chevron" th:id="'chevron-snip-' + ${iter.index}"></i>
+                            <div class="min-w-0 flex-1">
+                                <span class="text-sm font-medium text-white/80 truncate block item-name"
+                                      th:text="${snippet.title != null && !snippet.title.isEmpty() ? snippet.title : 'Untitled Paste'}">Paste</span>
+                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-white/30">
+                                    <span th:text="${snippet.language}">plain</span>
+                                    <span th:text="${snippet.lineCount + ' lines'}">0 lines</span>
+                                    <span th:text="${snippet.viewCount + ' views'}">0 views</span>
+                                    <span th:if="${snippet.clientEncrypted}" class="chip">E2EE</span>
+                                    <span th:if="${snippet.burnAfterReading}" class="chip">Burn after reading</span>
+                                    <span th:if="${snippet.passwordProtected}" class="chip">Password</span>
+                                    <span th:if="${snippet.maxDownloads != null}" class="chip" th:text="'Max ' + ${snippet.maxDownloads} + ' DL'">Max DL</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <button class="delete-item-btn text-red-400/40 text-xs px-2 py-1 rounded cursor-pointer"
+                                    th:data-type="snippet" th:data-id="${snippet.snippetId}" title="Delete">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                            <div class="text-right flex-shrink-0">
+                                <div class="text-xs text-white/20" th:text="${#temporals.format(snippet.uploadedAt, 'dd.MM.yyyy HH:mm')}">01.01.2024</div>
+                                <div class="text-xs mt-0.5 text-white/20">
+                                    <span th:text="'Expires ' + ${#temporals.format(snippet.expiresAt, 'dd.MM.yyyy')}">Expires</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="detail-row border-t border-white/5 px-4 py-3 bg-white/[0.01]" th:id="'snip-' + ${iter.index}">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <div class="flex items-center gap-2">
+                                <span class="text-white/25 w-20 flex-shrink-0">View Link</span>
+                                <code class="text-white/50 truncate flex-1" th:text="'https://tmp0.cc/paste/' + ${snippet.snippetId}">link</code>
+                                <button class="copy-btn text-white/20 px-1.5 py-0.5 rounded" th:data-copy="'https://tmp0.cc/paste/' + ${snippet.snippetId}"><i class="fa-solid fa-copy"></i></button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-white/25 w-20 flex-shrink-0">Raw Link</span>
+                                <code class="text-white/50 truncate flex-1" th:text="'https://tmp0.cc/paste/' + ${snippet.snippetId} + '/raw'">link</code>
+                                <button class="copy-btn text-white/20 px-1.5 py-0.5 rounded" th:data-copy="'https://tmp0.cc/paste/' + ${snippet.snippetId} + '/raw'"><i class="fa-solid fa-copy"></i></button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-white/25 w-20 flex-shrink-0">Delete Page</span>
+                                <code class="text-white/50 truncate flex-1" th:text="'https://tmp0.cc/paste/' + ${snippet.snippetId} + '/delete'">link</code>
+                                <button class="copy-btn text-white/20 px-1.5 py-0.5 rounded" th:data-copy="'https://tmp0.cc/paste/' + ${snippet.snippetId} + '/delete'"><i class="fa-solid fa-copy"></i></button>
+                            </div>
+                            <div class="flex items-center gap-2" th:if="${snippet.deleteToken != null}">
+                                <span class="text-white/25 w-20 flex-shrink-0">Delete Token</span>
+                                <code class="text-white/50 truncate flex-1 font-mono" th:text="${snippet.deleteToken}">token</code>
+                                <button class="copy-btn text-white/20 px-1.5 py-0.5 rounded" th:data-copy="${snippet.deleteToken}"><i class="fa-solid fa-copy"></i></button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-white/25 w-20 flex-shrink-0">Paste ID</span>
+                                <code class="text-white/50 font-mono" th:text="${snippet.snippetId}">abc123</code>
+                                <button class="copy-btn text-white/20 px-1.5 py-0.5 rounded" th:data-copy="${snippet.snippetId}"><i class="fa-solid fa-copy"></i></button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-white/25 w-20 flex-shrink-0">Characters</span>
+                                <span class="text-white/40" th:text="${snippet.charCount}">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Empty State -->
+        <div th:unless="${hasContent}" class="py-12 text-center">
+            <h2 class="text-2xl font-semibold tracking-tight mb-3">Nothing here yet</h2>
+            <p class="text-sm text-white/40">Files and pastes you share while logged in show up here.</p>
+        </div>
+    </main>
+
+    <!-- Delete Account Modal -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden">
+        <div id="modalBackdrop" class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="glass rounded-2xl p-8 w-full max-w-md relative">
+                <div class="text-center mb-6">
+                    <h2 class="text-xl font-semibold tracking-tight mb-2">Delete account</h2>
+                    <p class="text-sm text-white/50 leading-relaxed">
+                        This will permanently remove your Discord account connection from tmp0.cc.
+                        Your uploaded files and pastes will <strong class="text-white/70">remain available</strong> but will no longer be linked to your account.
+                    </p>
+                    <div class="notice notice-danger mt-4">
+                        <p>
+                            This action cannot be undone. If you register again, your previous content will <strong>not</strong> be reconnected.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <button id="cancelDeleteBtn" class="flex-1 btn-secondary px-4 py-3 rounded-full text-sm font-semibold">
+                        Cancel
+                    </button>
+                    <button id="deleteBtn" class="flex-1 btn-danger px-4 py-3 rounded-full text-sm font-semibold text-white">
+                        Delete account
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer th:replace="~{fragments/modals :: footer}"></footer>
+
+    <!-- Modals -->
+    <div th:replace="~{fragments/modals :: modals}"></div>
+    <script th:replace="~{fragments/modals :: modalScript}" th:attr="nonce=${cspNonce}"></script>
+
+    <script th:attr="nonce=${cspNonce}">
+        // Cache DOM references
+        var allItems = document.querySelectorAll('.content-item');
+        var allSections = document.querySelectorAll('.content-section');
+        var searchInput = document.getElementById('searchInput');
+        var sortSelect = document.getElementById('sortSelect');
+
+        function resetDeleteBtn(btn) {
+            btn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+            btn.disabled = false;
+        }
+
+        function updateSectionCounts() {
+            allSections.forEach(function(section) {
+                var visible = section.querySelectorAll('.content-item');
+                var countEl = section.querySelector('.section-count');
+                if (countEl) countEl.textContent = '(' + visible.length + ')';
+                if (visible.length === 0) section.style.display = 'none';
+            });
+        }
+
+        // Event delegation for card toggles, copy buttons, and delete buttons
+        document.addEventListener('click', function(e) {
+            // Delete buttons must be checked first (they sit inside .card-toggle)
+            var delBtn = e.target.closest('.delete-item-btn');
+            if (delBtn) {
+                e.stopPropagation();
+                var type = delBtn.getAttribute('data-type');
+                var id = delBtn.getAttribute('data-id');
+                var item = delBtn.closest('.content-item');
+                var name = item ? item.getAttribute('data-name') : id;
+                if (!confirm('Delete "' + name + '"? This cannot be undone.')) return;
+                delBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+                delBtn.disabled = true;
+                fetch('/dashboard/delete/' + type + '/' + encodeURIComponent(id), { method: 'POST' })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        if (data.success && item) {
+                            item.style.transition = 'opacity 0.3s, transform 0.3s';
+                            item.style.opacity = '0';
+                            item.style.transform = 'translateX(-20px)';
+                            setTimeout(function() { item.remove(); updateSectionCounts(); }, 300);
+                        } else {
+                            alert(data.error || 'Failed to delete');
+                            resetDeleteBtn(delBtn);
+                        }
+                    })
+                    .catch(function() { alert('Network error'); resetDeleteBtn(delBtn); });
+                return;
+            }
+
+            var copyBtn = e.target.closest('.copy-btn');
+            if (copyBtn) {
+                e.stopPropagation();
+                var text = copyBtn.getAttribute('data-copy');
+                navigator.clipboard.writeText(text).then(function() {
+                    copyBtn.classList.add('copied');
+                    var icon = copyBtn.querySelector('i');
+                    icon.className = 'fa-solid fa-check';
+                    setTimeout(function() {
+                        copyBtn.classList.remove('copied');
+                        icon.className = 'fa-solid fa-copy';
+                    }, 1500);
+                });
+                return;
+            }
+
+            var toggle = e.target.closest('.card-toggle');
+            if (toggle) {
+                var targetId = toggle.getAttribute('data-target');
+                var el = document.getElementById(targetId);
+                var chevron = document.getElementById('chevron-' + targetId);
+                if (el) el.classList.toggle('open');
+                if (chevron) chevron.classList.toggle('open');
+                return;
+            }
+        });
+
+        // Search/filter with debounce
+        if (searchInput) {
+            var searchTimeout;
+            searchInput.addEventListener('input', function() {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(filterItems, 150);
+            });
+        }
+
+        function filterItems() {
+            var query = searchInput ? searchInput.value.toLowerCase().trim() : '';
+            allItems.forEach(function(item) {
+                var name = (item.getAttribute('data-name') || '').toLowerCase();
+                var id = (item.getAttribute('data-id') || '').toLowerCase();
+                item.style.display = (!query || name.indexOf(query) !== -1 || id.indexOf(query) !== -1) ? '' : 'none';
+            });
+            allSections.forEach(function(section) {
+                var anyVisible = false;
+                section.querySelectorAll('.content-item').forEach(function(item) {
+                    if (item.style.display !== 'none') anyVisible = true;
+                });
+                section.style.display = anyVisible ? '' : 'none';
+            });
+        }
+
+        // Sort
+        if (sortSelect) {
+            sortSelect.addEventListener('change', sortItems);
+        }
+
+        function sortItems() {
+            var sortBy = sortSelect ? sortSelect.value : 'date-desc';
+            allSections.forEach(function(section) {
+                var container = section.querySelector('.space-y-2');
+                if (!container) return;
+                var items = Array.from(container.querySelectorAll('.content-item'));
+                items.sort(function(a, b) {
+                    switch (sortBy) {
+                        case 'date-desc':
+                            return (b.getAttribute('data-date') || '').localeCompare(a.getAttribute('data-date') || '');
+                        case 'date-asc':
+                            return (a.getAttribute('data-date') || '').localeCompare(b.getAttribute('data-date') || '');
+                        case 'name-asc':
+                            return (a.getAttribute('data-name') || '').localeCompare(b.getAttribute('data-name') || '');
+                        case 'name-desc':
+                            return (b.getAttribute('data-name') || '').localeCompare(a.getAttribute('data-name') || '');
+                        case 'size-desc':
+                            return (parseInt(b.getAttribute('data-size')) || 0) - (parseInt(a.getAttribute('data-size')) || 0);
+                        default:
+                            return 0;
+                    }
+                });
+                items.forEach(function(item) { container.appendChild(item); });
+            });
+        }
+
+        // Delete account modal
+        var deleteModal = document.getElementById('deleteModal');
+        document.getElementById('showDeleteBtn').addEventListener('click', function() {
+            deleteModal.classList.remove('hidden');
+        });
+        document.getElementById('modalBackdrop').addEventListener('click', function() {
+            deleteModal.classList.add('hidden');
+        });
+        document.getElementById('cancelDeleteBtn').addEventListener('click', function() {
+            deleteModal.classList.add('hidden');
+        });
+        document.getElementById('deleteBtn').addEventListener('click', function() {
+            var btn = document.getElementById('deleteBtn');
+            btn.disabled = true;
+            btn.textContent = 'Deleting...';
+            fetch('/account/delete', { method: 'POST' })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        // Signing out is a POST; the session ends either way, then back to the start page
+                        fetch('/logout', { method: 'POST' }).finally(function() { window.location.href = '/'; });
+                    } else {
+                        btn.disabled = false;
+                        btn.textContent = 'Delete Account';
+                        alert(data.error || 'Failed to delete account');
+                    }
+                })
+                .catch(function() {
+                    btn.disabled = false;
+                    btn.textContent = 'Delete Account';
+                    alert('Network error');
+                });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{
+  "name": "tmp0-cli",
+  "version": "1.0.0",
+  "description": "CLI for tmp0.cc - Zero-knowledge encrypted file sharing",
+  "main": "tmp0.js",
+  "bin": {
+    "tmp0": "./tmp0.js"
+  },
+  "scripts": {
+    "test": "node tmp0.js --help"
+  },
+  "keywords": [
+    "file-sharing",
+    "encryption",
+    "e2ee",
+    "cli",
+    "zero-knowledge"
+  ],
+  "author": "tmp0.cc",
+  "license": "MIT",
+  "dependencies": {
+    "argon2": "^0.44.0",
+    "commander": "^14.0.3",
+    "form-data": "^4.0.5",
+    "node-fetch": "^3.3.2",
+    "ora": "^9.0.0",
+    "chalk": "^5.6.2"
+  },
+  "optionalDependencies": {
+    "argon2": "^0.44.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "type": "module"
+}

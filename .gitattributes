@@ -1,0 +1,10 @@
+# Keep third-party files byte-identical to their upstream, whatever the checkout's line endings
+src/main/resources/static/vendor/** -text
+
+# These run on the server and on visitors' machines, under bash and node. They keep LF in a
+# Windows checkout too: with CRLF the first line of the served client ends in a carriage return
+# after "#!/usr/bin/env node", which no Unix system can execute, and bash refuses start.sh the
+# same way.
+*.sh text eol=lf
+gradlew text eol=lf
+cli/** text eol=lf

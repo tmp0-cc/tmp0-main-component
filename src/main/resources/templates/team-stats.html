@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Team - tmp0.cc</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/solid.min.css">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/fontawesome.min.css">
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <style th:attr="nonce=${cspNonce}">
+        /* Windowed tables: the 1h column is the one people read first, so it stays
+           left-aligned next to the label and the wider windows trail off to the right. */
+        .win-table { width: 100%; border-collapse: collapse; }
+        .win-table th {
+            font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+            color: rgba(255,255,255,0.3); font-weight: 500;
+            padding: 0 0 8px 0; text-align: right;
+        }
+        .win-table th:first-child { text-align: left; }
+        .win-table td {
+            padding: 7px 0; font-size: 13px; text-align: right;
+            color: rgba(255,255,255,0.75); font-variant-numeric: tabular-nums;
+            border-top: 1px solid rgba(255,255,255,0.04);
+        }
+        .win-table td:first-child { text-align: left; color: rgba(255,255,255,0.55); }
+        .win-table tr:hover td { background: rgba(255,255,255,0.02); }
+        .win-zero { color: rgba(255,255,255,0.18) !important; }
+        .win-bytes { display: block; font-size: 10px; color: rgba(255,255,255,0.25); margin-top: 1px; }
+
+        /* Sparkline: one column per bucket, height proportional to the series max. */
+        .spark { display: flex; align-items: flex-end; gap: 1px; height: 44px; }
+        .spark-col { flex: 1 1 0; min-width: 0; border-radius: 1px 1px 0 0; opacity: 0.75; }
+        .spark-col:hover { opacity: 1; }
+
+        .bar-track { height: 4px; background: rgba(255,255,255,0.05); border-radius: 2px; overflow: hidden; }
+        .bar-fill { height: 100%; background: rgba(255,255,255,0.25); border-radius: 2px; }
+
+        /* Blog reads: the title column takes the room, the counts stay narrow. */
+        .post-table { min-width: 560px; }
+        .post-table td:first-child { width: 100%; padding-right: 16px; }
+        .post-table th:not(:first-child), .post-table td:not(:first-child) { padding-left: 14px; white-space: nowrap; }
+        .post-title { display: block; color: rgba(255,255,255,0.75); overflow-wrap: anywhere; }
+        a.post-title:hover { color: #fff; }
+        .post-meta { display: block; font-size: 10px; color: rgba(255,255,255,0.25); margin-top: 2px; }
+        .post-meta > span + span::before { content: "\00b7"; margin: 0 6px; }
+        .post-badge { color: rgba(253,224,71,0.55); }
+        .win-table td.post-total { color: rgba(255,255,255,0.9); font-weight: 600; }
+        .post-table tfoot td { border-top: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.55); font-weight: 600; }
+
+        /* Week-over-week trend. Neutral hues on purpose: more virus finds is not "green". */
+        .win-table td.win-trend { font-size: 11px; padding-left: 10px; white-space: nowrap; }
+        .trend-up { color: rgba(147,197,253,0.85); }
+        .trend-down { color: rgba(253,186,116,0.85); }
+        .trend-flat { color: rgba(255,255,255,0.35); }
+
+        /* Rhythm charts: one label cell per column, so labels sit under their bars. */
+        .rhythm-axis { display: flex; gap: 1px; margin-top: 6px; }
+        .rhythm-axis span { flex: 1 1 0; min-width: 0; font-size: 10px; color: rgba(255,255,255,0.22); white-space: nowrap; overflow: visible; }
+        .peak-note { margin-left: auto; font-size: 10px; color: rgba(255,255,255,0.25); }
+
+        .period-tag {
+            font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase;
+            color: rgba(255,255,255,0.3); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 999px; padding: 1px 7px; flex-shrink: 0;
+        }
+        .group-title { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.25); }
+    </style>
+    <!-- Last in head so utilities win over the rules above, as they did when the Tailwind
+         script injected its styles at runtime. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Header -->
+    <header class="w-full max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
+        <a href="/" class="home-link home-link-sm" aria-label="tmp0.cc start page" th:insert="~{fragments/modals :: mark}"></a>
+        <div class="flex items-center gap-6">
+            <a href="/dashboard" class="text-xs text-white/30 hover:text-white/60 transition-colors">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Dashboard
+            </a>
+            <div class="w-px h-5 bg-white/10"></div>
+            <form method="post" action="/logout" style="display:inline"><button type="submit" class="text-xs text-white/30 hover:text-white/60 transition-colors" style="background:none;border:0;padding:0;cursor:pointer">Logout</button></form>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl mx-auto px-4 pb-16 w-full">
+
+        <th:block th:replace="~{fragments/team :: tabs('overview')}"></th:block>
+
+        <!-- Title -->
+        <div class="glass rounded-2xl p-6 mb-6">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+                <div>
+                    <h1 class="text-2xl font-semibold tracking-tight">Team</h1>
+                    <p class="text-xs text-white/30 mt-1">
+                        Server-wide activity across files, paste and direct transfer.
+                        Generated <span th:text="${#temporals.format(stats.generatedAt, 'dd.MM.yyyy HH:mm:ss')}">now</span>
+                        &middot; visible to <span th:text="${teamMemberCount}">0</span> team member(s)
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-4">
+                    <a href="/team/stats" class="text-xs text-white/30 hover:text-white/60 transition-colors">
+                        <i class="fa-solid fa-rotate mr-1"></i> Refresh
+                    </a>
+                    <a href="/team/blog/new" class="btn-primary px-4 py-2 rounded-full text-xs font-semibold text-black">Write a post</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data-quality notices. Shown before the numbers, because each one changes
+             how the numbers below should be read. -->
+        <div th:if="${!stats.analyticsEnabled}"
+             class="glass rounded-xl p-4 mb-6 border-l-2 border-l-yellow-400/40">
+            <p class="text-xs text-yellow-200/70">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                Event recording is switched off (<code class="text-white/40">ANALYTICS_ENABLED=false</code>).
+                Windowed figures below have stopped updating; live figures are still accurate.
+            </p>
+        </div>
+
+        <div th:if="${stats.since == null && stats.analyticsEnabled}"
+             class="glass rounded-xl p-4 mb-6 border-l-2 border-l-blue-400/40">
+            <p class="text-xs text-blue-200/70">
+                <i class="fa-solid fa-circle-info mr-1"></i>
+                No events recorded yet. Windowed figures fill in from now on; the live figures
+                on the right are already complete.
+            </p>
+        </div>
+
+        <div th:if="${stats.since != null}"
+             class="glass rounded-xl px-4 py-3 mb-6">
+            <p class="text-[11px] text-white/30">
+                <i class="fa-solid fa-clock-rotate-left mr-1"></i>
+                Event history starts <span class="text-white/50"
+                    th:text="${#temporals.format(stats.since, 'dd.MM.yyyy HH:mm')}">date</span>.
+                Windows reaching further back than that are complete only from that point on.
+                <span th:if="${stats.droppedEvents > 0}" class="text-yellow-200/70 ml-1">
+                    <span th:text="${@statsFormat.count(stats.droppedEvents)}">0</span> event(s) were
+                    dropped under load, so counts may run slightly low.
+                </span>
+            </p>
+        </div>
+
+        <!-- ============================ LIVE ============================ -->
+        <h2 class="text-xs uppercase tracking-wider text-white/30 mb-3 mt-8">
+            <i class="fa-solid fa-circle-dot mr-1 text-green-400/40"></i> Right now
+        </h2>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+            <div class="glass rounded-xl p-4">
+                <div class="text-2xl font-semibold text-white/85"
+                     th:text="${@statsFormat.count(stats.live.filesActive)}">0</div>
+                <div class="text-[10px] text-white/30 uppercase tracking-wider mt-1">Files stored</div>
+                <div class="text-[10px] text-white/25 mt-1"
+                     th:if="${stats.live.filesExpiredPending > 0}"
+                     th:text="'+' + ${@statsFormat.count(stats.live.filesExpiredPending)} + ' awaiting cleanup'"></div>
+            </div>
+            <div class="glass rounded-xl p-4">
+                <div class="text-2xl font-semibold text-white/85"
+                     th:text="${@statsFormat.bytes(stats.live.fileBytes)}">0</div>
+                <div class="text-[10px] text-white/30 uppercase tracking-wider mt-1">Storage used</div>
+                <div class="bar-track mt-2">
+                    <div class="bar-fill"
+                         th:style="'width:' + ${@statsFormat.percent(stats.live.storageUsedPercent)} + '%'"></div>
+                </div>
+                <div class="text-[10px] text-white/25 mt-1"
+                     th:text="${@statsFormat.percent(stats.live.storageUsedPercent)} + '% of ' + ${@statsFormat.bytes(stats.live.storageQuotaBytes)}"></div>
+            </div>
+            <div class="glass rounded-xl p-4">
+                <div class="text-2xl font-semibold text-white/85"
+                     th:text="${@statsFormat.count(stats.live.snippetsActive)}">0</div>
+                <div class="text-[10px] text-white/30 uppercase tracking-wider mt-1">Pastes stored</div>
+                <div class="text-[10px] text-white/25 mt-1"
+                     th:text="${@statsFormat.compact(stats.live.snippetChars)} + ' chars, ' + ${@statsFormat.compact(stats.live.snippetLines)} + ' lines'"></div>
+            </div>
+            <div class="glass rounded-xl p-4">
+                <div class="text-2xl font-semibold text-white/85"
+                     th:text="${@statsFormat.count(stats.live.transferRoomsOpen)}">0</div>
+                <div class="text-[10px] text-white/30 uppercase tracking-wider mt-1">Transfer rooms open</div>
+                <div class="text-[10px] text-white/25 mt-1"
+                     th:text="${@statsFormat.count(stats.live.transferRoomsPaired)} + ' with both peers'"></div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+            <div class="glass rounded-xl p-4">
+                <div class="text-lg font-semibold text-white/80"
+                     th:text="${@statsFormat.count(stats.live.accounts)}">0</div>
+                <div class="text-[10px] text-white/30 uppercase tracking-wider mt-1">Discord accounts</div>
+                <div class="text-[10px] text-white/25 mt-1"
+                     th:text="${@statsFormat.count(stats.live.accountsActive30d)} + ' active, ' + ${@statsFormat.count(stats.live.accountsNew30d)} + ' new (30d)'"></div>
+            </div>
+            <div class="glass rounded-xl p-4">
+                <div class="text-lg font-semibold text-white/80"
+                     th:text="${@statsFormat.count(stats.live.fileLifetimeDownloads)}">0</div>
+                <div class="text-[10px] text-white/30 uppercase tracking-wider mt-1">Downloads (lifetime)</div>
+                <div class="text-[10px] text-white/25 mt-1"
+                     th:text="${@statsFormat.count(stats.live.fileLifetimeViews)} + ' page views on files'"></div>
+            </div>
+            <div class="glass rounded-xl p-4">
+                <div class="text-lg font-semibold text-white/80"
+                     th:text="${@statsFormat.count(stats.live.filesExpiringNextHour)}">0</div>
+                <div class="text-[10px] text-white/30 uppercase tracking-wider mt-1">Files expiring &lt; 1h</div>
+                <div class="text-[10px] text-white/25 mt-1"
+                     th:text="${@statsFormat.count(stats.live.filesExpiringNextDay)} + ' within 24h'"></div>
+            </div>
+            <div class="glass rounded-xl p-4">
+                <div class="text-lg font-semibold text-white/80"
+                     th:text="${@statsFormat.bytes(stats.live.largestFileBytes)}">0</div>
+                <div class="text-[10px] text-white/30 uppercase tracking-wider mt-1">Largest file</div>
+                <div class="text-[10px] text-white/25 mt-1"
+                     th:text="${@statsFormat.compact(stats.live.largestSnippetChars)} + ' chars largest paste'"></div>
+            </div>
+        </div>
+
+        <!-- Composition of what is stored. Percentages are of stored items, not of traffic. -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-8">
+            <div class="glass rounded-xl p-5">
+                <h3 class="text-xs uppercase tracking-wider text-white/40 mb-3">File composition</h3>
+                <div class="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                    <div class="flex justify-between"><span class="text-white/40">End-to-end encrypted</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.filesEncrypted)}">0</span></div>
+                    <div class="flex justify-between"><span class="text-white/40">Burn after reading</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.filesBurn)}">0</span></div>
+                    <div class="flex justify-between"><span class="text-white/40">Password protected</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.filesPassword)}">0</span></div>
+                    <div class="flex justify-between"><span class="text-white/40">Download limited</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.filesLimited)}">0</span></div>
+                    <div class="flex justify-between"><span class="text-white/40">Linked to an account</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.filesOwned)}">0</span></div>
+                    <div class="flex justify-between"><span class="text-white/40">Executable</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.filesExecutable)}">0</span></div>
+                    <div class="flex justify-between"><span class="text-white/40">Flagged</span>
+                        <span th:classappend="${stats.live.filesFlagged > 0} ? 'text-red-300/70' : 'text-white/70'"
+                              th:text="${@statsFormat.count(stats.live.filesFlagged)}">0</span></div>
+                    <div class="flex justify-between"><span class="text-white/40">Total rows</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.files)}">0</span></div>
+                </div>
+            </div>
+            <div class="glass rounded-xl p-5">
+                <h3 class="text-xs uppercase tracking-wider text-white/40 mb-3">Paste composition</h3>
+                <div class="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                    <div class="flex justify-between"><span class="text-white/40">End-to-end encrypted</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.snippetsEncrypted)}">0</span></div>
+                    <div class="flex justify-between"><span class="text-white/40">Burn after reading</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.snippetsBurn)}">0</span></div>
+                    <div class="flex justify-between"><span class="text-white/40">Password protected</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.snippetsPassword)}">0</span></div>
+                    <div class="flex justify-between"><span class="text-white/40">Linked to an account</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.snippetsOwned)}">0</span></div>
+                    <div class="flex justify-between"><span class="text-white/40">Views (lifetime)</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.snippetLifetimeViews)}">0</span></div>
+                    <div class="flex justify-between"><span class="text-white/40">Expiring within 24h</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.snippetsExpiringNextDay)}">0</span></div>
+                    <div class="flex justify-between"><span class="text-white/40">Awaiting cleanup</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.snippetsExpiredPending)}">0</span></div>
+                    <div class="flex justify-between"><span class="text-white/40">Total rows</span>
+                        <span class="text-white/70" th:text="${@statsFormat.count(stats.live.snippets)}">0</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================= KEY FIGURES ========================= -->
+        <h2 class="text-xs uppercase tracking-wider text-white/30 mb-3 mt-8">
+            <i class="fa-solid fa-lightbulb mr-1"></i> Key figures
+            <span class="text-white/20">&middot; last 30 days</span>
+        </h2>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
+            <div class="glass rounded-xl p-4" th:each="k : ${stats.kpis}">
+                <div class="text-lg font-semibold text-white/80">
+                    <th:block th:unless="${k.hasValue()}">&ndash;</th:block>
+                    <th:block th:if="${k.hasValue()}" th:switch="${k.unit}">
+                        <th:block th:case="'bytes'" th:text="${@statsFormat.bytes(k.value)}">0 B</th:block>
+                        <th:block th:case="'percent'" th:text="${@statsFormat.decimal(k.value)} + '%'">0%</th:block>
+                        <th:block th:case="'ratio'" th:text="${@statsFormat.ratio(k.value)}">0×</th:block>
+                        <th:block th:case="*" th:text="${@statsFormat.count(k.value)}">0</th:block>
+                    </th:block>
+                </div>
+                <div class="text-[10px] text-white/30 uppercase tracking-wider mt-1" th:text="${k.label}">Figure</div>
+                <div class="text-[10px] text-white/25 mt-1" th:text="${k.hint}">hint</div>
+            </div>
+        </div>
+
+        <!-- ========================== ACTIVITY ========================== -->
+        <h2 class="text-xs uppercase tracking-wider text-white/30 mb-3 mt-8">
+            <i class="fa-solid fa-wave-square mr-1"></i> Activity over time
+        </h2>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-8">
+            <div class="glass rounded-xl p-5" th:each="series : ${ {stats.hourly, stats.daily} }">
+                <div class="flex items-baseline justify-between mb-4">
+                    <h3 class="text-xs uppercase tracking-wider text-white/40" th:text="${series.title}">Range</h3>
+                    <span class="text-[10px] text-white/25"
+                          th:if="${!series.isEmpty()}"
+                          th:text="'peak ' + ${@statsFormat.count(series.max)} + ' / bucket'">peak</span>
+                </div>
+
+                <p th:if="${series.isEmpty()}" class="text-xs text-white/25 py-6 text-center">
+                    No activity recorded in this range yet.
+                </p>
+
+                <div th:unless="${series.isEmpty()}">
+                    <div th:each="line : ${series.lines}" class="mb-4 last:mb-0">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span class="inline-block w-2 h-2 rounded-full"
+                                  th:style="'background:' + ${line.color}"></span>
+                            <span class="text-[11px] text-white/40" th:text="${line.label}">Metric</span>
+                        </div>
+                        <div class="spark">
+                            <div th:each="v,iter : ${line.values}"
+                                 class="spark-col"
+                                 th:style="'height:' + ${@statsFormat.barWidth(v, series.max)} + '%; background:' + ${line.color}"
+                                 th:title="${series.labels[iter.index]} + ': ' + ${v}"></div>
+                        </div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-white/20 mt-2">
+                        <span th:text="${series.labels[0]}">start</span>
+                        <span th:text="${series.labels[series.labels.size() - 1]}">end</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- When people come: averages per slot, each line scaled to its own peak -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-8">
+            <div class="glass rounded-xl p-5" th:each="r : ${stats.rhythms}">
+                <div class="flex items-baseline justify-between flex-wrap gap-2 mb-4">
+                    <h3 class="text-xs uppercase tracking-wider text-white/40" th:text="${r.title}">Rhythm</h3>
+                    <span class="text-[10px] text-white/25" th:text="${r.hint} + ', last 30 days'">average</span>
+                </div>
+
+                <p th:if="${r.isEmpty()}" class="text-xs text-white/25 py-6 text-center">
+                    No activity recorded in this range yet.
+                </p>
+
+                <div th:unless="${r.isEmpty()}">
+                    <div th:each="line : ${r.lines}" class="mb-4 last:mb-0">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span class="inline-block w-2 h-2 rounded-full"
+                                  th:style="'background:' + ${line.color}"></span>
+                            <span class="text-[11px] text-white/40" th:text="${line.label}">Metric</span>
+                            <span class="peak-note" th:if="${line.peak != null}"
+                                  th:text="'busiest ' + ${line.peak} + ' · ' + ${@statsFormat.decimal(line.max)}">busiest</span>
+                        </div>
+                        <div class="spark">
+                            <div th:each="v,iter : ${line.values}"
+                                 class="spark-col"
+                                 th:style="'height:' + ${@statsFormat.barWidth(v, line.max)} + '%; background:' + ${line.color}"
+                                 th:title="${r.labels[iter.index]} + ': ' + ${@statsFormat.decimal(v)}"></div>
+                        </div>
+                    </div>
+                    <div class="rhythm-axis">
+                        <span th:each="a : ${r.axisLabels}" th:text="${a}"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================== WINDOWS ========================== -->
+        <h2 class="text-xs uppercase tracking-wider text-white/30 mb-3 mt-8">
+            <i class="fa-solid fa-table-list mr-1"></i> By time window
+        </h2>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-8">
+            <div class="glass rounded-xl p-5" th:each="section : ${stats.sections}">
+                <h3 class="text-xs uppercase tracking-wider text-white/40 mb-4">
+                    <i class="fa-solid" th:classappend="${section.icon}"></i>
+                    <span th:text="${section.title}">Section</span>
+                </h3>
+                <table class="win-table">
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th>1h</th>
+                            <th>8h</th>
+                            <th>2d</th>
+                            <th>7d</th>
+                            <th>30d</th>
+                            <th title="Last 7 days against the 7 days before">Trend</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="row : ${section.rows}">
+                            <td th:title="${row.hint}" th:text="${row.label}">Metric</td>
+                            <td th:classappend="${row.count.h1 == 0} ? 'win-zero'">
+                                <span th:text="${@statsFormat.count(row.count.h1)}">0</span>
+                                <span class="win-bytes" th:if="${row.hasBytes() && row.bytes.h1 > 0}"
+                                      th:text="${@statsFormat.bytes(row.bytes.h1)}"></span>
+                            </td>
+                            <td th:classappend="${row.count.h8 == 0} ? 'win-zero'">
+                                <span th:text="${@statsFormat.count(row.count.h8)}">0</span>
+                                <span class="win-bytes" th:if="${row.hasBytes() && row.bytes.h8 > 0}"
+                                      th:text="${@statsFormat.bytes(row.bytes.h8)}"></span>
+                            </td>
+                            <td th:classappend="${row.count.d2 == 0} ? 'win-zero'">
+                                <span th:text="${@statsFormat.count(row.count.d2)}">0</span>
+                                <span class="win-bytes" th:if="${row.hasBytes() && row.bytes.d2 > 0}"
+                                      th:text="${@statsFormat.bytes(row.bytes.d2)}"></span>
+                            </td>
+                            <td th:classappend="${row.count.d7 == 0} ? 'win-zero'">
+                                <span th:text="${@statsFormat.count(row.count.d7)}">0</span>
+                                <span class="win-bytes" th:if="${row.hasBytes() && row.bytes.d7 > 0}"
+                                      th:text="${@statsFormat.bytes(row.bytes.d7)}"></span>
+                            </td>
+                            <td th:classappend="${row.count.d30 == 0} ? 'win-zero'">
+                                <span th:text="${@statsFormat.count(row.count.d30)}">0</span>
+                                <span class="win-bytes" th:if="${row.hasBytes() && row.bytes.d30 > 0}"
+                                      th:text="${@statsFormat.bytes(row.bytes.d30)}"></span>
+                            </td>
+                            <td class="win-trend">
+                                <span th:if="${row.trend() != null}"
+                                      th:classappend="${row.trend() >= 0.5} ? 'trend-up' : (${row.trend() <= -0.5} ? 'trend-down' : 'trend-flat')"
+                                      th:title="${@statsFormat.count(row.count.d7)} + ' vs ' + ${@statsFormat.count(row.previous7d)} + ' the week before'"
+                                      th:text="${@statsFormat.change(row.trend())}">+0%</span>
+                                <span th:if="${row.startedThisWeek()}" class="trend-up"
+                                      title="Nothing the week before">new</span>
+                                <span th:if="${row.trend() == null && !row.startedThisWeek()}" class="win-zero"
+                                      th:title="${row.previous7d == null} ? 'Needs 14 days of event history' : 'Nothing in either week'">&ndash;</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ============================ BLOG ============================ -->
+        <h2 class="text-xs uppercase tracking-wider text-white/30 mb-3 mt-8">
+            <i class="fa-solid fa-newspaper mr-1"></i> Blog
+        </h2>
+
+        <div class="glass rounded-xl p-5 mb-8">
+            <div class="flex items-baseline justify-between flex-wrap gap-2 mb-4">
+                <h3 class="text-xs uppercase tracking-wider text-white/40">Reads per post</h3>
+                <span class="text-[10px] text-white/25">
+                    Each time a visitor opened the post. Crawlers, link previews and the team are not counted.
+                </span>
+            </div>
+
+            <p th:if="${stats.blog.isEmpty()}" class="text-xs text-white/25 py-2">
+                No published posts yet.
+                <a href="/team/blog/new" class="text-white/50 hover:text-white/80">Write the first one</a>.
+            </p>
+
+            <div th:unless="${stats.blog.isEmpty()}" class="overflow-x-auto">
+                <table class="win-table post-table">
+                    <thead>
+                        <tr>
+                            <th>Post</th>
+                            <th>1h</th>
+                            <th>8h</th>
+                            <th>2d</th>
+                            <th>7d</th>
+                            <th>30d</th>
+                            <th title="Everything still in the event history">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="p : ${stats.blog.posts}">
+                            <td>
+                                <a th:if="${p.slug != null}" class="post-title"
+                                   th:href="@{/blog/{slug}(slug=${p.slug})}" th:text="${p.title}">Title</a>
+                                <span th:unless="${p.slug != null}" class="post-title"
+                                      th:text="'/blog/' + ${p.title}">/blog/old-name</span>
+                                <span class="post-meta">
+                                    <span th:if="${p.date != null}"
+                                          th:text="${#temporals.format(p.date, 'dd.MM.yyyy')}">date</span>
+                                    <span th:if="${p.status == 'draft'}" class="post-badge">Draft now</span>
+                                    <span th:if="${p.status == 'removed'}" class="post-badge">Renamed or deleted</span>
+                                    <span th:text="${p.lastViewedAt != null}
+                                            ? 'last read ' + ${#temporals.format(p.lastViewedAt, 'dd.MM. HH:mm')}
+                                            : 'not read yet'">last read</span>
+                                </span>
+                            </td>
+                            <td th:classappend="${p.views.h1 == 0} ? 'win-zero'" th:text="${@statsFormat.count(p.views.h1)}">0</td>
+                            <td th:classappend="${p.views.h8 == 0} ? 'win-zero'" th:text="${@statsFormat.count(p.views.h8)}">0</td>
+                            <td th:classappend="${p.views.d2 == 0} ? 'win-zero'" th:text="${@statsFormat.count(p.views.d2)}">0</td>
+                            <td th:classappend="${p.views.d7 == 0} ? 'win-zero'" th:text="${@statsFormat.count(p.views.d7)}">0</td>
+                            <td th:classappend="${p.views.d30 == 0} ? 'win-zero'" th:text="${@statsFormat.count(p.views.d30)}">0</td>
+                            <td class="post-total" th:classappend="${p.total == 0} ? 'win-zero'"
+                                th:text="${@statsFormat.count(p.total)}">0</td>
+                        </tr>
+                    </tbody>
+                    <tfoot th:if="${stats.blog.posts.size() > 1}">
+                        <tr>
+                            <td>All posts</td>
+                            <td th:text="${@statsFormat.count(stats.blog.sum.h1)}">0</td>
+                            <td th:text="${@statsFormat.count(stats.blog.sum.h8)}">0</td>
+                            <td th:text="${@statsFormat.count(stats.blog.sum.d2)}">0</td>
+                            <td th:text="${@statsFormat.count(stats.blog.sum.d7)}">0</td>
+                            <td th:text="${@statsFormat.count(stats.blog.sum.d30)}">0</td>
+                            <td th:text="${@statsFormat.count(stats.blog.total)}">0</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- ========================= BREAKDOWNS ========================= -->
+        <h2 class="text-xs uppercase tracking-wider text-white/30 mb-3 mt-8">
+            <i class="fa-solid fa-layer-group mr-1"></i> Breakdowns
+        </h2>
+
+        <th:block th:each="g, gi : ${stats.breakdownGroups()}">
+        <h3 class="group-title mb-2" th:classappend="${!gi.first} ? 'mt-6'" th:text="${g}">Group</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div class="glass rounded-xl p-5" th:each="bd : ${stats.breakdowns}" th:if="${bd.group == g}">
+                <div class="flex items-baseline justify-between gap-2 mb-4">
+                    <h3 class="text-xs uppercase tracking-wider text-white/40">
+                        <i class="fa-solid" th:classappend="${bd.icon}"></i>
+                        <span th:text="${bd.title}">Breakdown</span>
+                    </h3>
+                    <span class="period-tag"
+                          th:title="${bd.period == 'now'} ? 'What is stored right now' : ('Events of the last ' + ${bd.period})"
+                          th:text="${bd.period}">7d</span>
+                </div>
+
+                <p th:if="${bd.isEmpty()}" class="text-xs text-white/25 py-2">No data yet.</p>
+
+                <div th:unless="${bd.isEmpty()}" class="space-y-2.5">
+                    <div th:each="e : ${bd.entries}">
+                        <div class="flex items-baseline justify-between text-xs mb-1">
+                            <span class="text-white/55 truncate pr-2" th:text="${e.label}">label</span>
+                            <span class="text-white/70 shrink-0 tabular-nums"
+                                  th:text="${@statsFormat.count(e.count)}">0</span>
+                        </div>
+                        <div class="bar-track">
+                            <div class="bar-fill" th:style="'width:' + ${@statsFormat.percent(e.percent)} + '%'"></div>
+                        </div>
+                        <div class="text-[10px] text-white/20 mt-0.5">
+                            <span th:text="${@statsFormat.percent(e.percent)} + '%'">0%</span>
+                            <span th:if="${e.bytes > 0}" th:text="' · ' + ${@statsFormat.bytes(e.bytes)}"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </th:block>
+
+    </main>
+
+    <footer class="w-full max-w-6xl mx-auto px-6 py-6 text-center">
+        <p class="text-[10px] text-white/20">
+            Statistics contain no IP addresses, Discord IDs, file names or content &mdash;
+            only counts, sizes and coarse categories.
+            <span th:if="${stats.since != null}">
+                Events are kept for a limited retention window and swept daily.
+            </span>
+        </p>
+    </footer>
+
+</body>
+</html>

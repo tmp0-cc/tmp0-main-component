@@ -1,0 +1,324 @@
+server:
+  port: ${SERVER_PORT:8010}
+  shutdown: graceful
+  http2:
+    enabled: true
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,text/plain,text/xml,application/javascript,application/json,application/xml,image/svg+xml
+    min-response-size: 1024
+  forward-headers-strategy: native
+  servlet:
+    session:
+      # The session only exists for Discord accounts; anonymous use never creates one.
+      cookie:
+        http-only: true
+        # Not sent with requests another site makes in the background or by POST, which is
+        # what keeps a foreign page from acting as the signed-in account. Lax rather than
+        # Strict because the redirect back from Discord must carry it.
+        same-site: lax
+        # The site is HTTPS-only (HSTS). Browsers accept Secure cookies on http://localhost
+        # too; set SESSION_COOKIE_SECURE=false only for plain-HTTP testing on another host.
+        secure: ${SESSION_COOKIE_SECURE:true}
+      # Never put the session id into URLs (";jsessionid=..."), where it ends up in logs and referrers
+      tracking-modes: cookie
+  tomcat:
+    connection-timeout: 20000
+    keep-alive-timeout: 65000
+    max-keep-alive-requests: 200
+
+spring:
+  application:
+    name: tmp0-file-uploader
+
+  threads:
+    virtual:
+      enabled: true
+
+  jackson:
+    time-zone: Europe/Berlin
+    default-property-inclusion: non_null
+
+  servlet:
+    multipart:
+      max-file-size: 2GB
+      max-request-size: 2GB
+      file-size-threshold: 10485760
+      resolve-lazily: true
+
+  mvc:
+    formcontent:
+      filter:
+        # Spring's filter for PUT, PATCH and DELETE forms reads the whole body into memory.
+        # No route here takes such a form, so it only offered a way to fill the heap.
+        enabled: false
+
+  web:
+    resources:
+      cache:
+        period: 2592000
+        cachecontrol:
+          max-age: 2592000
+          cache-public: true
+          must-revalidate: true
+
+  datasource:
+    # reWriteBatchedInserts: the driver sends a JDBC batch of inserts as a few multi-row
+    # statements instead of one statement per row (the analytics flush is such a batch)
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:tmp0}?reWriteBatchedInserts=true
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USER:tmp0}
+    password: ${DB_PASSWORD:}
+    hikari:
+      # Formula: connections = (core_count * 2) + disk_spindles. Virtual threads
+      # multiply concurrency, so the pool — not the thread count — is the limit.
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      minimum-idle: 5
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 1800000
+      leak-detection-threshold: 60000
+
+  jpa:
+    # Hibernate 6.x auto-detects the PostgreSQL dialect from the JDBC metadata
+    hibernate:
+      ddl-auto: ${DDL_AUTO:update}
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 25
+          fetch_size: 50
+          lob:
+            # PostgreSQL JDBC does not support non-contextual LOB creation
+            non_contextual_creation: true
+        order_inserts: true
+        order_updates: true
+        # Generate more efficient SQL with fewer parameters
+        query:
+          in_clause_parameter_padding: true
+
+  task:
+    scheduling:
+      pool:
+        size: 5
+      thread-name-prefix: tmp0-scheduler-
+
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+  sql:
+    init:
+      mode: never
+
+  # NOTE: Discord OAuth2 ClientRegistration is built programmatically in
+  # cc.tmp0.config.DiscordOAuth2Config and only registered when
+  # `app.discord.client-id` (env: DISCORD_CLIENT_ID) is non-empty. This keeps
+  # the application bootable without Discord credentials, since Spring Boot's
+  # OAuth2 auto-configuration would otherwise fail validation on an empty
+  # client-id at startup.
+
+storage:
+  # Local scratch only: an upload is encrypted here and then moved to S3. Both directories
+  # are emptied at every start.
+  upload-dir: ./data/uploads
+  chunks-dir: ./data/chunks
+  max-total-storage-bytes: 966367641600  # 900 GB
+  max-file-size-bytes: 2147483648        # 2 GB
+  # The encrypted uploads live in S3 or an S3-compatible store. Everything below the prefix
+  # (a folder, never empty) is deleted at every start: preferably a bucket of its own, and
+  # never point a local test run at the production bucket.
+  # Turn bucket versioning off, or deleted files stay recoverable as old versions.
+  s3:
+    endpoint: ${S3_ENDPOINT:}           # empty = AWS; e.g. https://fsn1.your-objectstorage.com
+    region: ${S3_REGION:us-east-1}
+    bucket: ${S3_BUCKET:}
+    prefix: ${S3_PREFIX:uploads/}
+    access-key: ${S3_ACCESS_KEY:}       # empty = AWS default credential chain
+    secret-key: ${S3_SECRET_KEY:}
+    path-style: ${S3_PATH_STYLE:false}  # true for MinIO
+  # Chunked upload parameters. ChunkUploadService enforces these and both
+  # /api/upload/init and /api/v2/config advertise them, so a client that reads either
+  # endpoint is always accepted. chunk-size-bytes x max-chunks must stay >=
+  # max-file-size-bytes, or large uploads pass the size check and then fail with
+  # "Too many chunks".
+  chunked:
+    enabled: true
+    chunk-size-bytes: 5242880   # 5 MB
+    # Chunks of the public API (/api/v2/upload/*), and the largest file it takes in one
+    # request. Must stay well below Cloudflare's limit of 100 MB per request.
+    api-chunk-size-bytes: 52428800   # 50 MB
+    max-chunks: 440             # 440 x 5 MB = 2.2 GB, covers the 2 GB file limit
+    session-timeout-minutes: 60
+    parallel-uploads: 3
+    cleanup-interval-minutes: 15
+  # Metadata stripping for privacy
+  # Removes EXIF data from images, document properties from PDFs, etc.
+  # This prevents accidental leakage of GPS coordinates, device info, author names
+  metadata-stripping:
+    enabled: ${METADATA_STRIPPING_ENABLED:true}
+    strip-images: ${METADATA_STRIP_IMAGES:true}    # JPEG, PNG, WebP: all but the picture and its rotation
+    strip-pdfs: ${METADATA_STRIP_PDFS:true}        # Strip document info from PDFs
+
+app:
+  # AES-256 encryption key (Base64 encoded). Generate with: openssl rand -base64 32
+  # IMPORTANT: Keep this key safe! Files cannot be decrypted without it.
+  encryption:
+    key: ${ENCRYPTION_KEY:}
+
+  # ClamAV virus scanner configuration
+  clamav:
+    enabled: ${CLAMAV_ENABLED:true}
+    host: ${CLAMAV_HOST:localhost}
+    port: ${CLAMAV_PORT:3310}
+    # Timeout for ClamAV scans (default: 120s for large files)
+    timeout: ${CLAMAV_TIMEOUT:120000}
+    # Maximum file size to scan (default: 500MB)
+    # Files larger than this will skip virus scanning (max upload is 2GB)
+    # Requires ClamAV StreamMaxLength to be configured >= this value
+    max-scan-size: ${CLAMAV_MAX_SCAN_SIZE:524288000}
+
+  # Transparency Log configuration (Certificate Transparency style)
+  # Only cryptographic hashes are logged - no content or personal data
+  transparency:
+    # HMAC-SHA256 signing key (Base64 encoded). Generate with: openssl rand -base64 32
+    signing-key: ${TRANSPARENCY_SIGNING_KEY:}
+
+  # Discord OAuth2 + ID-hashing configuration.
+  # Discord login is OPTIONAL — leave client-id/client-secret empty to disable.
+  # When empty, no OAuth2 ClientRegistrationRepository bean is registered (see
+  # DiscordOAuth2Config) and the /login/discord route is omitted from the
+  # SecurityFilterChain.
+  discord:
+    client-id: ${DISCORD_CLIENT_ID:}
+    client-secret: ${DISCORD_CLIENT_SECRET:}
+    # HMAC-SHA256 secret for hashing Discord user IDs (Base64 encoded).
+    # Raw Discord IDs are NEVER stored — only HMAC-SHA256 hashes are persisted.
+    # Generate with: openssl rand -base64 32
+    # IMPORTANT: If not set, a random key is generated per instance — existing users won't match after restart!
+    hmac-secret: ${DISCORD_HMAC_SECRET:}
+
+  # Team statistics access (/team/stats).
+  # Comma-separated list of RAW Discord user IDs allowed to see server-wide
+  # statistics. Enable Developer Mode in Discord, then right-click a user or
+  # your own name and choose "Copy User ID".
+  # Empty = nobody has access and the page is unreachable for everyone.
+  # These IDs are compared in memory only and are never written to the database.
+  team:
+    discord-ids: ${TEAM_DISCORD_IDS:}
+
+  # Blog (/blog, /blog/rss.xml). Every post is one Markdown file with a short header
+  # (title, date, tag, summary, draft) in this directory. Team members write them at
+  # /team/blog; files dropped in by hand are picked up within a few seconds.
+  # Keep the directory on a persistent volume and include it in backups.
+  blog:
+    dir: ${BLOG_DIR:./data/blog}
+    # Absolute address used for links in the RSS feed and canonical URLs.
+    site-url: ${BLOG_SITE_URL:https://tmp0.cc}
+
+  # Analytics event log powering the team statistics page.
+  # Records WHAT happened and WHEN, never WHO: no IP addresses, no Discord IDs
+  # (not even hashed), no file names, no snippet content.
+  analytics:
+    enabled: ${ANALYTICS_ENABLED:true}
+    # Events are buffered in memory and written in batches, so an upload costs an
+    # object allocation rather than a database round trip.
+    flush-interval-ms: ${ANALYTICS_FLUSH_INTERVAL_MS:5000}
+    # Hard cap on unflushed events. Beyond this, events are dropped and counted —
+    # losing statistics must never cost the service they describe.
+    queue-capacity: ${ANALYTICS_QUEUE_CAPACITY:50000}
+    # The page never looks back further than 30 days; the rest is kept for
+    # year-over-year comparison and swept daily.
+    retention-days: ${ANALYTICS_RETENTION_DAYS:400}
+
+  # Reverse proxy or CDN in front of the application.
+  # With trust-headers off, a client is whoever opened the connection. Behind a proxy on the
+  # same host or private network that is already the visitor (Tomcat unwraps X-Forwarded-For,
+  # see server.forward-headers-strategy). Turn it on when a CDN such as Cloudflare sits in
+  # front: its CF-Connecting-IP header is then believed, but only on connections that come
+  # from a local proxy, from Cloudflare's published ranges or from trusted-proxies. The same
+  # header sent by anyone else is ignored.
+  proxy:
+    trust-headers: ${TRUST_PROXY_HEADERS:false}
+    # The one header your proxy writes (CF-Connecting-IP, X-Real-IP, ...). Recommended: a proxy
+    # passes on the headers it does not write just as the client sent them, so with this left
+    # empty the server has to work out which of the usual three to believe.
+    client-ip-header: ${CLIENT_IP_HEADER:}
+    # Further proxies to believe, as addresses or CIDR ranges, comma-separated.
+    trusted-proxies: ${TRUSTED_PROXIES:}
+
+  # Monitoring endpoints (/actuator/metrics, /actuator/prometheus). Reachable from this
+  # machine itself and by signed-in team members; /actuator/health is public. Name the
+  # address or range of a Prometheus that scrapes from elsewhere, e.g. 10.0.0.5 or 172.18.0.0/16.
+  management:
+    allowed-ips: ${MANAGEMENT_ALLOWED_IPS:}
+
+  # Bot and abuse detection. The thresholds in the code are multiplied by this factor: above 1 is
+  # more lenient, below 1 stricter. Keep the value of a public server to yourself.
+  detection:
+    tolerance: ${DETECTION_TOLERANCE:1.0}
+
+  # Largest request body outside the upload routes, in bytes (pastes, JSON API calls, forms).
+  limits:
+    max-body-bytes: ${MAX_BODY_BYTES:4194304}
+
+  # Admin console (JLine): a prompt on the server's terminal, reachable with `screen -r tmp0-cc`.
+  # Every log line uses its [date clock] tmp0 > line format even when the prompt is off.
+  # Terminal variables read at startup: NO_COLOR, TMP0_CONSOLE_ASCII=1, TMP0_CONSOLE_ANIMATIONS=0.
+  console:
+    enabled: ${CONSOLE_ENABLED:true}
+    history-file: ${CONSOLE_HISTORY_FILE:./data/console-history}
+    animations: ${CONSOLE_ANIMATIONS:true}
+
+  # Rate limiter HMAC secret for IP hashing (Base64 encoded)
+  # Uses HMAC-SHA256 instead of plain SHA-256 to prevent reverse-engineering of IP addresses
+  # Generate with: openssl rand -base64 32
+  # If not set, a random key is generated per instance (rate limits won't survive restarts)
+  rate-limiter:
+    hmac-secret: ${RATE_LIMITER_HMAC_SECRET:}
+
+  # Signed URL configuration
+  signed-url:
+    # HMAC-SHA256 secret for signing URLs. Generate with: openssl rand -base64 32
+    secret: ${SIGNED_URL_SECRET:}
+    # Default time-to-live in seconds (1 hour)
+    default-ttl: ${SIGNED_URL_TTL:3600}
+    # Base URL for generating signed URLs (auto-detected if not set)
+    base-url: ${SIGNED_URL_BASE_URL:}
+
+  # TURN server for reliable P2P fallback when direct WebRTC connections fail
+  # Required for users behind symmetric NATs or restrictive firewalls
+  # Options: self-hosted (coturn), or cloud (Twilio, Xirsys, Cloudflare)
+  turn:
+    url: ${TURN_SERVER_URL:}           # e.g., turn:turn.tmp0.cc:3478
+    # Either a shared secret (recommended) or a fixed user name and password.
+    # The transfer page hands these to every visitor, so a fixed pair is a relay for anyone
+    # who reads the page source, for as long as it is not changed. With a shared secret each
+    # page view gets a pair of its own that expires after an hour. On the relay (coturn):
+    #   use-auth-secret
+    #   static-auth-secret=<the same value>
+    shared-secret: ${TURN_SHARED_SECRET:}
+    username: ${TURN_USERNAME:}         # only used without a shared secret
+    credential: ${TURN_CREDENTIAL:}     # only used without a shared secret
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    root: INFO
+    cc.tmp0: INFO
+    org.hibernate.tool.schema.internal.ExceptionHandlerLoggedImpl: ERROR
+    # PostgreSQL emits a NOTICE for every "drop constraint if exists" that
+    # ddl-auto=update runs at startup. Harmless, but noisy on every boot.
+    org.hibernate.orm.jdbc.warn: ERROR

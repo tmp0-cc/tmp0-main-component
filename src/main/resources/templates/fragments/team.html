@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<!-- Pieces shared by the team pages -->
+
+<!-- Tabs between the team pages. active: 'overview', 'bots' or 'blog' -->
+<th:block th:fragment="tabs(active)">
+    <style th:attr="nonce=${cspNonce}">
+        .team-tabs {
+            display: flex; gap: 4px; flex-wrap: wrap;
+            padding: 4px; margin-bottom: 24px; border-radius: 999px;
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+            width: fit-content; max-width: 100%;
+        }
+        .team-tab {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 500;
+            color: rgba(255,255,255,0.45); transition: color 0.15s, background 0.15s;
+        }
+        .team-tab:hover { color: rgba(255,255,255,0.8); }
+        .team-tab.is-active { color: #fff; background: rgba(255,255,255,0.09); }
+    </style>
+    <nav class="team-tabs" aria-label="Team pages">
+        <a href="/team/stats" class="team-tab" th:classappend="${active == 'overview'} ? 'is-active'"
+           th:attr="aria-current=${active == 'overview'} ? 'page' : null">
+            <i class="fa-solid fa-chart-line"></i> Overview
+        </a>
+        <a href="/team/stats/bots" class="team-tab" th:classappend="${active == 'bots'} ? 'is-active'"
+           th:attr="aria-current=${active == 'bots'} ? 'page' : null">
+            <i class="fa-solid fa-robot"></i> Bot patterns
+        </a>
+        <a href="/team/blog" class="team-tab" th:classappend="${active == 'blog'} ? 'is-active'"
+           th:attr="aria-current=${active == 'blog'} ? 'page' : null">
+            <i class="fa-solid fa-newspaper"></i> Blog
+        </a>
+    </nav>
+</th:block>
+</html>

@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<!-- Fragment containing the brand mark, all modals and the footer with modal buttons -->
+
+<!-- Brand mark: an upload arrow whose stem fades out. Insert it with th:insert; it takes the size of
+     its host, e.g. <a href="/" class="home-link" th:insert="~{fragments/modals :: mark}"></a> -->
+<svg th:fragment="mark" class="brand-mark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M14 23L32 5l18 18M32 5v26"/>
+    <path d="M32 40v7" opacity="0.5"/>
+    <path d="M32 56v2" opacity="0.2"/>
+</svg>
+
+<!-- Footer fragment: one quiet row of links, with the Discord login or the dashboard at the end -->
+<footer th:fragment="footer" class="site-footer">
+    <button data-open-modal="faqModal" class="footer-link">FAQ</button>
+    <button data-open-modal="apiModal" class="footer-link">API</button>
+    <button data-open-modal="securityModal" class="footer-link">Security</button>
+    <a href="/verify" class="footer-link">Verify</a>
+    <a href="/blog" class="footer-link">Blog</a>
+    <button data-open-modal="privacyModal" class="footer-link">Privacy</button>
+    <button data-open-modal="termsModal" class="footer-link">Terms</button>
+    <button data-open-modal="reportModal" class="footer-link">Report content</button>
+    <button data-open-modal="imprintModal" class="footer-link">Imprint</button>
+    <button data-open-modal="contactModal" class="footer-link">Contact</button>
+    <a th:if="${discordAuth != null}" href="/dashboard" class="footer-link">Dashboard</a>
+    <a th:if="${discordAuth == null}" href="/login/discord" class="footer-link footer-login">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.947 2.418-2.157 2.418z"/>
+        </svg>Login
+    </a>
+</footer>
+
+<!-- All modals fragment -->
+<div th:fragment="modals">
+    <div id="reportModal" class="page-modal fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" data-modal-backdrop></div>
+        <div class="absolute inset-4 md:inset-8 lg:inset-16 overflow-y-auto modal-scroll">
+            <div class="min-h-full flex items-start justify-center py-8">
+                <div class="glass rounded-2xl p-6 md:p-10 w-full max-w-3xl relative">
+                    <button data-close-modal class="modal-close" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+                    <div class="mb-8">
+                        <h2 class="text-2xl font-semibold tracking-tight mb-1">Report illegal content</h2>
+                        <p class="text-sm text-white/40">Notice and action under Art. 16 of the Digital Services Act (DSA)</p>
+                    </div>
+                    <div class="space-y-6 text-sm text-white/70 leading-relaxed">
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Who can report</h3>
+                            <p class="text-sm text-white/60 mb-3">Anyone can report a file or paste on tmp0.cc that they consider illegal, for example because of copyright, personal rights or criminal law. No account is needed.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">What a report needs</h3>
+                            <ul class="space-y-2 text-sm text-white/60 mb-3">
+                                <li class="modal-li modal-li-num" data-n="1">The exact link to the content on tmp0.cc</li>
+                                <li class="modal-li modal-li-num" data-n="2">Why you consider the content illegal. For copyright, name the work and your right to it</li>
+                                <li class="modal-li modal-li-num" data-n="3">Your name and email address. You can leave both out if the report is about the sexual abuse of children</li>
+                                <li class="modal-li modal-li-num" data-n="4">A statement that you believe in good faith that your report is accurate and complete</li>
+                            </ul>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Send a report</h3>
+                            <p class="text-sm text-white/60 mb-3">Write to <a href="mailto:abuse@tmp0.cc" class="modal-link">abuse@tmp0.cc</a>, or <a href="mailto:abuse@tmp0.cc?subject=Report%20of%20illegal%20content&amp;body=Link(s)%20to%20the%20content%20on%20tmp0.cc%3A%0A%0AWhy%20the%20content%20is%20illegal%3A%0A%0AYour%20name%3A%0AYour%20email%20address%3A%0A%0AI%20believe%20in%20good%20faith%20that%20the%20information%20in%20this%20notice%20is%20accurate%20and%20complete.%0A" class="modal-link">open an email with these points filled in</a>. English and German are both fine.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">What happens next</h3>
+                            <ul class="space-y-2 text-sm text-white/60 mb-3">
+                                <li class="modal-li modal-li-dot">We confirm that we received your report without undue delay.</li>
+                                <li class="modal-li modal-li-dot">A person reviews it. We decide in a timely, diligent, objective and non-arbitrary manner. No automated system makes this decision.</li>
+                                <li class="modal-li modal-li-dot">If the content is illegal or breaks our terms, we remove it and may block its hash and the client it came from.</li>
+                                <li class="modal-li modal-li-dot">We tell you the decision and how you can contest it.</li>
+                                <li class="modal-li modal-li-dot">If we know of a way to contact the uploader, we tell them what was removed and why. Usually we do not, because uploads need no account.</li>
+                                <li class="modal-li modal-li-dot">If we learn of a suspected crime that threatens someone's life or safety, we inform the law enforcement authorities (Art. 18 DSA).</li>
+                            </ul>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Disagree with a decision?</h3>
+                            <p class="text-sm text-white/60 mb-3">If your content was removed or your report was turned down, reply to our message or write to <a href="mailto:support@tmp0.cc" class="modal-link">support@tmp0.cc</a>. We look at the case again. You can also go to court at any time, or complain to the Digital Services Coordinator at the <a href="https://www.dsc.bund.de" class="modal-link">Bundesnetzagentur</a>.</p>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="faqModal" class="page-modal fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" data-modal-backdrop></div>
+        <div class="absolute inset-4 md:inset-8 lg:inset-16 overflow-y-auto modal-scroll">
+            <div class="min-h-full flex items-start justify-center py-8">
+                <div class="glass rounded-2xl p-6 md:p-10 w-full max-w-2xl relative">
+                    <button data-close-modal class="modal-close" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+                    <div class="mb-8">
+                        <h2 class="text-2xl font-semibold tracking-tight mb-1">Frequently Asked Questions</h2>
+                        <p class="text-sm text-white/40">The short answers.</p>
+                    </div>
+                    <div class="divide-y divide-white/5">
+                        <div class="py-5">
+                            <h3 class="text-sm font-semibold text-white mb-1.5">How does it work?</h3>
+                            <p class="text-sm text-white/50 leading-relaxed">Drop a file, pick how long it should live, and share the link. When the timer runs out — or the download limit is reached — the file is deleted.</p>
+                        </div>
+                        <div class="py-5">
+                            <h3 class="text-sm font-semibold text-white mb-1.5">Do I need an account?</h3>
+                            <p class="text-sm text-white/50 leading-relaxed">No. Everything works without registration. Signing in with Discord is optional and only adds a dashboard that lists what you have shared.</p>
+                        </div>
+                        <div class="py-5">
+                            <h3 class="text-sm font-semibold text-white mb-1.5">What are the limits?</h3>
+                            <p class="text-sm text-white/50 leading-relaxed">2&nbsp;GB per upload, and storage from one hour up to 30 days. Multiple files are bundled into a single ZIP automatically.</p>
+                        </div>
+                        <div class="py-5">
+                            <h3 class="text-sm font-semibold text-white mb-1.5">How private is it?</h3>
+                            <p class="text-sm text-white/50 leading-relaxed">Set a password and your file is encrypted in your browser before it leaves your device — we never see the password or the contents. Without one, files are still encrypted at rest on our servers.</p>
+                        </div>
+                        <div class="py-5">
+                            <h3 class="text-sm font-semibold text-white mb-1.5">Can I delete something early?</h3>
+                            <p class="text-sm text-white/50 leading-relaxed">Yes. Every upload comes with a private delete link. Keep it — anyone who has it can remove your file.</p>
+                        </div>
+                        <div class="py-5">
+                            <h3 class="text-sm font-semibold text-white mb-1.5">What about text and code?</h3>
+                            <p class="text-sm text-white/50 leading-relaxed">Use <a href="/paste" class="modal-link">tmp0.cc/paste</a> for a proper editor with syntax highlighting, or just press <kbd class="px-1.5 py-0.5 bg-white/10 rounded text-[10px]">Ctrl</kbd>&nbsp;+&nbsp;<kbd class="px-1.5 py-0.5 bg-white/10 rounded text-[10px]">V</kbd> anywhere on the home page.</p>
+                        </div>
+                        <div class="py-5">
+                            <h3 class="text-sm font-semibold text-white mb-1.5">Can I send a file without uploading it?</h3>
+                            <p class="text-sm text-white/50 leading-relaxed"><a href="/transfer" class="modal-link">Direct transfer</a> sends files browser to browser while both tabs stay open. Nothing is stored on our servers.</p>
+                        </div>
+                        <div class="py-5">
+                            <h3 class="text-sm font-semibold text-white mb-1.5">Is there an API?</h3>
+                            <p class="text-sm text-white/50 leading-relaxed">Yes — see the <button data-switch-modal="apiModal" class="modal-link cursor-pointer">API reference</button> for endpoints, ShareX setup and the CLI.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="privacyModal" class="page-modal fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" data-modal-backdrop></div>
+        <div class="absolute inset-4 md:inset-8 lg:inset-16 overflow-y-auto modal-scroll">
+            <div class="min-h-full flex items-start justify-center py-8">
+                <div class="glass rounded-2xl p-6 md:p-10 w-full max-w-3xl relative">
+                    <button data-close-modal class="modal-close" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+                    <div class="mb-6 beside-close">
+                        <h2 class="text-2xl font-semibold tracking-tight mb-1">Privacy Policy</h2>
+                        <p class="text-sm text-white/40">What we store, what we don't, and for how long. Last updated December 2026.</p>
+                    </div>
+
+                    <nav class="api-nav mb-6" aria-label="Sections of the privacy policy">
+                        <button type="button" data-api-jump="privacy-files">Files</button>
+                        <button type="button" data-api-jump="privacy-pastes">Pastes</button>
+                        <button type="button" data-api-jump="privacy-addresses">IP addresses</button>
+                        <button type="button" data-api-jump="privacy-logs">Statistics and logs</button>
+                        <button type="button" data-api-jump="privacy-discord">Discord login</button>
+                        <button type="button" data-api-jump="privacy-transfer">Direct transfer</button>
+                        <button type="button" data-api-jump="privacy-providers">Service providers</button>
+                        <button type="button" data-api-jump="privacy-retention">Deletion</button>
+                        <button type="button" data-api-jump="privacy-legal">Your rights</button>
+                    </nav>
+
+                    <div class="modal-note mb-6">
+                        <h3 class="font-semibold text-white text-sm mb-2">In short</h3>
+                        <ul class="space-y-2 text-sm text-white/60">
+                            <li class="modal-li modal-li-yes">No account is needed, and nothing you upload is linked to one unless you log in.</li>
+                            <li class="modal-li modal-li-yes">A file you protect with a password on the website is encrypted in your browser. We cannot read it.</li>
+                            <li class="modal-li modal-li-yes">Everything is deleted when it expires or reaches its limit.</li>
+                            <li class="modal-li modal-li-no">Your IP address is never written to the database. It is counted in memory as a hash, for hours at most.</li>
+                            <li class="modal-li modal-li-no">No tracking cookies, no third-party analytics, no advertising.</li>
+                            <li class="modal-li modal-li-dot">A file uploaded without a password is readable by the server while it is processed. A paste is stored as you sent it, with or without a password.</li>
+                        </ul>
+                    </div>
+
+                    <div class="space-y-6 text-sm text-white/70 leading-relaxed">
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Controller</h3>
+                            <p class="text-sm text-white/60 mb-3">Niklas Holfert<br>c/o IP-Management #3097<br>Ludwig-Erhard-Str. 18<br>20459 Hamburg<br>Germany<br>Email: <a href="mailto:privacy@tmp0.cc" class="modal-link">privacy@tmp0.cc</a> or <a href="mailto:support@tmp0.cc" class="modal-link">support@tmp0.cc</a></p>
+                            <p class="text-sm text-white/60 mb-3">We have not appointed a data protection officer, because the law does not require one here.</p>
+                        </section>
+                        <section id="privacy-files" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">How a file is protected</h3>
+                            <p class="text-sm text-white/60 mb-3">How much we can see depends on how the file is uploaded.</p>
+                            <div class="modal-note mb-2">
+                                <p class="text-sm text-white/80 mb-1"><strong class="text-white">With a password on the website: end-to-end encrypted</strong></p>
+                                <p class="text-sm text-white/60">The file is encrypted in your browser with AES-256-GCM, using a key derived from your password with Argon2id. The password never leaves your device, and the page refuses passwords below 50 bits of entropy. We store ciphertext only and cannot recover the file if the password is lost. The same applies to the command line tool with <code class="text-white/80">-e</code>. With the zero-knowledge option the server likewise does no processing of the content.</p>
+                            </div>
+                            <div class="modal-note mb-2">
+                                <p class="text-sm text-white/80 mb-1"><strong class="text-white">Without a password: encrypted by the server</strong></p>
+                                <p class="text-sm text-white/60">The page shows a warning before such an upload. The server receives the file as it is, computes its hash, removes metadata where it can and then stores it encrypted with AES-256-GCM. <strong class="text-white/80">The server can read the file during this processing and whenever it is downloaded.</strong></p>
+                            </div>
+                            <div class="modal-note">
+                                <p class="text-sm text-white/80 mb-1"><strong class="text-white">With a password sent through the API: checked by the server</strong></p>
+                                <p class="text-sm text-white/60">A <code class="text-white/80">password</code> field in an API upload is stored as a bcrypt hash and asked for again on download. The file itself is encrypted by the server as above. This is access control, not end-to-end encryption.</p>
+                            </div>
+                        </section>
+
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">What we store for a file</h3>
+                            <ul class="space-y-2 text-sm text-white/60 mb-3">
+                                <li class="modal-li modal-li-yes">The encrypted file</li>
+                                <li class="modal-li modal-li-yes">Its name, size and content type. <strong class="text-white/80">The file name is stored readable in every mode</strong>, also for end-to-end encrypted files</li>
+                                <li class="modal-li modal-li-yes">Upload time, expiry, download limit, and counters for views and downloads</li>
+                                <li class="modal-li modal-li-yes">SHA-256 hashes of the file as received and as stored, for the blocklist and the transparency log</li>
+                                <li class="modal-li modal-li-yes">The detected file type and a scan status, which is always "skipped" because we run no malware scan</li>
+                                <li class="modal-li modal-li-yes">The delete token, the note if you wrote one, and the password hash if a password was sent through the API</li>
+                                <li class="modal-li modal-li-yes">If you are logged in: a keyed hash of your Discord ID, so the file appears in your dashboard</li>
+                            </ul>
+                            <ul class="space-y-2 text-sm text-white/60">
+                                <li class="modal-li modal-li-no">Your IP address, in any form</li>
+                                <li class="modal-li modal-li-no">Your password, or anything it could be derived from, for end-to-end encrypted files</li>
+                                <li class="modal-li modal-li-no">Who downloaded the file</li>
+                            </ul>
+                        </section>
+
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Blocklist, and no malware scan</h3>
+                            <p class="text-sm text-white/60 mb-3"><strong class="text-white/80">Files are not scanned for malware.</strong> A download can be harmful, so only open files from people you trust and check them with your own software.</p>
+                            <p class="text-sm text-white/60 mb-3">The SHA-256 of every upload is compared with a blocklist of known malicious or illegal content, and uploads are compared with patterns of known abuse. For an end-to-end encrypted file only the encrypted data is compared, which reveals nothing about the content.</p>
+                        </section>
+
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Metadata removal</h3>
+                            <p class="text-sm text-white/60 mb-2">For files encrypted by the server, we remove metadata from the formats we can handle:</p>
+                            <ul class="space-y-2 text-sm text-white/60 mb-3">
+                                <li class="modal-li modal-li-yes"><strong class="text-white/80">Images (JPEG, PNG, WebP):</strong> everything not needed to show the picture, including EXIF (GPS, camera, timestamps), XMP, IPTC, comments, embedded thumbnails and anything appended after the image, such as the video of a motion photo. The picture is not re-encoded and its rotation is kept.</li>
+                                <li class="modal-li modal-li-yes"><strong class="text-white/80">PDF documents:</strong> author, title, subject, keywords and the creating software.</li>
+                            </ul>
+                            <ul class="text-sm text-white/50 space-y-2">
+                                <li class="modal-li modal-li-dot"><strong class="text-white/70">Other formats</strong> (GIF, TIFF, HEIC/AVIF, camera RAW, Word, Excel, MP3, MP4, ZIP and so on) are stored unchanged, including the files inside an archive.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/70">Large files</strong> are stored unchanged: images over 25 MB and PDFs over 10 MB.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/70">End-to-end encrypted files</strong> cannot be processed. Remove metadata yourself before uploading.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/70">File size</strong> is not padded and can itself be identifying.</li>
+                            </ul>
+                        </section>
+
+                        <section id="privacy-pastes" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Pastes</h3>
+                            <p class="text-sm text-white/60 mb-2">Pastes created at <a href="/paste" class="modal-link">tmp0.cc/paste</a> or through the API are stored in our database until they expire (1 hour to 30 days), reach their view limit or are deleted. We store the content, language, title, line and character count, expiry, counters and the delete token.</p>
+                            <ul class="space-y-2 text-sm text-white/60">
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">The content is stored as you sent it</strong> and is readable by the server. Unlike files, pastes are not encrypted at rest.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">A password on a paste is checked by the server.</strong> We store a bcrypt hash of it and ask for it before showing the paste. It does not encrypt the content, and five wrong attempts delete the paste.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">For an end-to-end encrypted paste</strong> use the command line tool with <code class="text-white/80">-e</code>. It encrypts before sending and we store ciphertext only. Such a paste is read back with the tool as well.</li>
+                            </ul>
+                        </section>
+
+                        <section id="privacy-addresses" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">IP addresses and abuse protection</h3>
+                            <p class="text-sm text-white/60 mb-3">The server needs your IP address to answer you. It is not written to the database, and the following is all that is derived from it. All of it lives in memory and is gone after a restart.</p>
+                            <ul class="space-y-2 text-sm text-white/60 mb-3">
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Rate limiting:</strong> request counts per address, kept under a keyed hash (HMAC-SHA256 with a server secret) and dropped after minutes to hours of inactivity.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Failed attempts:</strong> wrong delete tokens and requests for IDs that do not exist are counted per hashed address for up to one hour. Too many lead to a block of 30 minutes to one hour.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Abuse score:</strong> rapid uploads, repeated identical uploads, scanning for IDs and rate limit hits add to a score per hashed address. Above a threshold the address is blocked for 15 minutes. The score is dropped after a few minutes without new findings.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Recognising bots:</strong> for clients that uploaded something or did something suspicious, the keyed hash is linked for at most 24 hours to their recent uploads (ID, size and a content fingerprint) and to failed or refused requests. Our team sees this under a pseudonym and can block that hash, also for longer, or remove what it uploaded. The address itself is never shown.</li>
+                            </ul>
+                            <p class="text-sm text-white/40">A keyed hash cannot be turned back into an address without the server's secret. It is still a pseudonym, not anonymity: while it exists, requests from the same address can be recognised as such.</p>
+                        </section>
+
+                        <section id="privacy-logs" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Statistics and logs</h3>
+                            <div class="modal-note mb-2">
+                                <p class="text-sm text-white/80 mb-1"><strong class="text-white">Usage statistics</strong></p>
+                                <p class="text-sm text-white/60">To run the service we record that something happened: an upload, a download, a paste, a page view, a login, a refused request. A record holds the kind of event, the time, a size where that applies, and one short label such as a file extension, a paste language, a route with every ID masked, or the name of a blog post. There is no field for an address, an account, a file name or any content. Records are kept for 400 days and are visible to our team only. Details are in <a href="/blog/what-we-count-and-what-we-throw-away" class="modal-link">this blog post</a>.</p>
+                            </div>
+                            <div class="modal-note mb-2">
+                                <p class="text-sm text-white/80 mb-1"><strong class="text-white">Server log</strong></p>
+                                <p class="text-sm text-white/60">The application keeps no web access log. Its operational log notes each upload with the file's ID, size, type and expiry, together with the first ten characters of the keyed hash of the uploader's address. It contains no IP addresses, no file names and no account names. It is shown on the server's console and not written to a file.</p>
+                            </div>
+                            <div class="modal-note">
+                                <p class="text-sm text-white/80 mb-1"><strong class="text-white">Transparency log</strong></p>
+                                <p class="text-sm text-white/60 mb-2">Every upload, download and deletion adds an entry to a signed, append-only log that anyone can check through the <button data-switch-modal="apiModal" class="modal-link cursor-pointer">API</button> or at <a href="/verify" class="modal-link">/verify</a>.</p>
+                                <ul class="space-y-2 text-sm text-white/60">
+                                    <li class="modal-li modal-li-yes"><strong class="text-white/80">Logged:</strong> the file's ID, the SHA-256 of the stored content, its size, whether it was encrypted in the browser, the kind of operation and the time</li>
+                                    <li class="modal-li modal-li-no"><strong class="text-white/80">Not logged:</strong> IP addresses, user agents, file names, content, passwords</li>
+                                    <li class="modal-li modal-li-dot">Entries stay in the log after the file is gone, for as long as the service runs. That is what makes the log verifiable.</li>
+                                    <li class="modal-li modal-li-dot">Someone who knows a file's hash or ID can therefore see when it was uploaded, downloaded and deleted. For an end-to-end encrypted file the hash is that of the ciphertext and says nothing about the original.</li>
+                                </ul>
+                            </div>
+                        </section>
+
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Cookies and browser storage</h3>
+                            <ul class="space-y-2 text-sm text-white/60">
+                                <li class="modal-li modal-li-no">No cookie is set as long as you are not logged in.</li>
+                                <li class="modal-li modal-li-yes">Logging in with Discord sets one session cookie. It is not readable by scripts and is not sent with background requests made by other websites.</li>
+                                <li class="modal-li modal-li-yes">Your browser remembers your last upload settings (storage time and options) in its local storage, and holds a paste draft while you move between pages. Neither is sent to us.</li>
+                            </ul>
+                        </section>
+
+                        <section id="privacy-discord" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Discord login (optional)</h3>
+                            <p class="text-sm text-white/60 mb-3">Logging in is voluntary and only adds a dashboard that lists what you shared while logged in. We ask Discord for basic identification and nothing else.</p>
+                            <div class="modal-note mb-2">
+                                <p class="text-sm text-white/80 mb-2"><strong>What we store:</strong></p>
+                                <ul class="space-y-2 text-sm text-white/60">
+                                    <li class="modal-li modal-li-yes"><strong class="text-white/80">A keyed hash of your Discord user ID</strong> (HMAC-SHA256). The ID itself is not stored</li>
+                                    <li class="modal-li modal-li-yes"><strong class="text-white/80">Your username</strong>, shown in your dashboard. Your profile picture is loaded from Discord and not stored</li>
+                                    <li class="modal-li modal-li-yes"><strong class="text-white/80">The time of your first and of your last login</strong></li>
+                                </ul>
+                            </div>
+                            <div class="modal-note mb-2">
+                                <p class="text-sm text-white/80 mb-2"><strong>What we do not receive or store:</strong></p>
+                                <ul class="space-y-2 text-sm text-white/60">
+                                    <li class="modal-li modal-li-no">Your email address</li>
+                                    <li class="modal-li modal-li-no">Your friends, servers, messages or activity</li>
+                                </ul>
+                            </div>
+                            <p class="text-sm text-white/60"><strong class="text-white/80">Deleting the account:</strong> you can remove the connection in your dashboard at any time. That deletes the data above. Files and pastes you shared stay available until they expire but are no longer linked to you, and logging in again does not bring the link back. Delete them first if you want them gone. <strong class="text-white/80">Accounts without a login for 12 months are deleted automatically.</strong></p>
+                        </section>
+
+                        <section id="privacy-transfer" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Direct transfer</h3>
+                            <p class="text-sm text-white/60 mb-3"><a href="/transfer" class="modal-link">Direct transfer</a> sends a file from one browser to another over an encrypted WebRTC connection. The file, its name, its size and its type never reach our server.</p>
+                            <ul class="space-y-2 text-sm text-white/60">
+                                <li class="modal-li modal-li-dot">To connect the two browsers, our server passes connection details between them. These include the IP addresses of both sides. They are held in memory and discarded with the room, after ten minutes at most.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">The other side learns your IP address.</strong> That is how a direct connection works.</li>
+                                <li class="modal-li modal-li-dot">Your browser asks a STUN server run by Cloudflare for its public address. Cloudflare sees your IP address, not the transfer.</li>
+                                <li class="modal-li modal-li-dot">We run no relay (TURN). If no direct connection is possible, the transfer does not work.</li>
+                            </ul>
+                        </section>
+
+                        <section id="privacy-providers" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Service providers and recipients</h3>
+                            <p class="text-sm text-white/60 mb-3">We do not sell data, and we show no advertising. These providers process data on our behalf (Art. 28 GDPR):</p>
+                            <ul class="space-y-2 text-sm text-white/60 mb-3">
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">ProHosting24, owner Nicolas Janzen</strong>, Hanauer Landstraße 328-330, 60314 Frankfurt am Main, Germany: runs the server. The application and its database are on it.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Hetzner Online GmbH</strong>, Industriestr. 25, 91710 Gunzenhausen, Germany: object storage in Nuremberg, Germany. Files are encrypted before they are sent there, and Hetzner does not have the key.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Cloudflare, Inc.</strong>, 101 Townsend St, San Francisco, CA 94107, USA: protects the site against attacks and delivers it. All traffic to tmp0.cc passes through Cloudflare, which decrypts and re-encrypts it on the way. Cloudflare therefore processes your IP address and request data, and could technically see files without browser encryption, pastes and passwords checked by the server. End-to-end encrypted files stay unreadable to Cloudflare. <a href="https://www.cloudflare.com/privacypolicy/" class="modal-link">Privacy policy</a>.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Proton AG</strong>, Route de la Galaise 32, 1228 Plan-les-Ouates, Geneva, Switzerland: handles our email.</li>
+                            </ul>
+                            <p class="text-sm text-white/60 mb-3">These receive data as controllers of their own:</p>
+                            <ul class="space-y-2 text-sm text-white/60 mb-3">
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Discord Netherlands B.V.</strong> (Discord Inc., USA, outside the EEA), only if you log in with Discord. Your browser contacts Discord for the login and for your profile picture. <a href="https://discord.com/privacy" class="modal-link">Privacy policy</a>.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">The other side of a direct transfer</strong>, which learns your IP address.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Authorities and courts</strong>, where the law obliges us.</li>
+                            </ul>
+                            <p class="text-sm text-white/60 mb-3"><strong class="text-white/80">Transfers outside the EU:</strong> Cloudflare is certified under the EU-U.S. Data Privacy Framework, for which the European Commission has adopted an adequacy decision (Art. 45 GDPR), and its contract also contains the EU standard contractual clauses (Art. 46 GDPR). An adequacy decision covers Switzerland as well. If you log in with Discord, your data may be processed in the USA; Discord explains the safeguards in its privacy policy.</p>
+                            <p class="text-sm text-white/60 mb-3">Scripts, styles, icons and fonts come from our own address, and our Content Security Policy makes browsers refuse them from anywhere else. QR codes are generated in your browser.</p>
+                        </section>
+
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">What browser encryption depends on</h3>
+                            <p class="text-sm text-white/60 mb-2">End-to-end encryption in a browser relies on the JavaScript our server delivers. If the server were compromised, altered code could read a password before it is used. This is a limit of every browser-based encryption.</p>
+                            <p class="text-sm text-white/50">That code comes from our own server and reaches you through Cloudflare, so you also have to trust Cloudflare not to alter it. If you do not want to rely on this, use the command line tool, which encrypts locally and does not load code from the website.</p>
+                        </section>
+
+                        <section id="privacy-retention" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Retention and deletion</h3>
+                            <ul class="space-y-2 text-sm text-white/60 mb-3">
+                                <li class="modal-li modal-li-yes">Files and pastes are deleted when they expire (1 hour to 30 days), when their download or view limit is reached, after five wrong server-side passwords, or when you use the delete link.</li>
+                                <li class="modal-li modal-li-yes">The database entry is deleted together with the file, which is kept encrypted in object storage.</li>
+                                <li class="modal-li modal-li-yes">Every upload comes with a delete link containing a 32-character token. Anyone who has it can delete the file, so keep it private. We cannot restore what was deleted.</li>
+                                <li class="modal-li modal-li-dot">Entries in the transparency log and the usage statistics remain, as described above. Neither contains content, names or addresses.</li>
+                            </ul>
+                            <div class="modal-note mb-2">
+                                <p class="text-sm text-white/60"><strong>Every restart deletes everything.</strong> When the server restarts, all files and pastes are deleted, even if they have not expired yet.</p>
+                                <p class="text-sm text-white/60"><strong>No backups of your files.</strong> We keep no backups of uploaded files or pastes. A server failure can therefore lose them for good. If you need a file beyond its expiry, keep your own copy.</p>
+                            </div>
+                            <div class="modal-note">
+                                <p class="text-sm text-white/60"><strong>Limits of deletion.</strong> Files are kept in object storage, which cannot be made to overwrite what it stores, and whose drives may keep old blocks. What could remain is ciphertext. For sensitive files use a password: without it, even recovered data cannot be decrypted.</p>
+                            </div>
+                        </section>
+
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Encryption keys</h3>
+                            <ul class="space-y-2 text-sm text-white/60">
+                                <li class="modal-li modal-li-dot">Files encrypted by the server each get their own key, derived with <strong class="text-white/80">HKDF-SHA256</strong> from a master key and a random salt stored with the file.</li>
+                                <li class="modal-li modal-li-dot">The master key is part of the server's configuration and is not stored with the files. Whoever holds both the key and the stored files can decrypt them. That includes us.</li>
+                                <li class="modal-li modal-li-dot">For end-to-end encrypted files none of this matters: the key is derived from your password in your browser and never reaches us.</li>
+                            </ul>
+                        </section>
+
+                        <section id="privacy-legal" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Purposes and legal bases</h3>
+                            <p class="text-sm text-white/60 mb-3">We process personal data under the General Data Protection Regulation (GDPR) and German law:</p>
+                            <ul class="space-y-2 text-sm text-white/60 mb-3">
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Storing and delivering files and pastes, direct transfers</strong>: to provide the service you ask for (Art. 6 (1) (b) GDPR). For people who only open a link, and for people mentioned in uploads, our legitimate interest in running the service (Art. 6 (1) (f) GDPR).</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">IP addresses, rate limits, blocklist, abuse protection and Cloudflare</strong>: our legitimate interest in a secure and available service (Art. 6 (1) (f) GDPR).</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Usage statistics and server log</strong>: our legitimate interest in running and improving the service without tracking people (Art. 6 (1) (f) GDPR).</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Transparency log</strong>: our legitimate interest in making our handling of files verifiable (Art. 6 (1) (f) GDPR).</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Discord login</strong>: to provide the dashboard you ask for (Art. 6 (1) (b) GDPR).</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Email to us</strong>: to answer you (Art. 6 (1) (b) or (f) GDPR). We delete messages once the matter is settled, unless the law or a legal dispute requires us to keep them.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Reports of illegal content and requests from authorities</strong>: to meet legal obligations (Art. 6 (1) (c) GDPR).</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Session cookie and browser storage</strong>: needed for functions you use (§ 25 (2) no. 2 TDDDG).</li>
+                            </ul>
+                            <p class="text-sm text-white/60 mb-3">You are not obliged to give us any data. Without an IP address and the content you want to share, the service cannot work. We make no decisions based solely on automated processing that have legal or similarly significant effects on you (Art. 22 GDPR). Automatic blocks after abuse are temporary, and you can write to us about them.</p>
+                        </section>
+
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Your rights</h3>
+                            <ul class="space-y-2 text-sm text-white/60 mb-3">
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Access</strong> to the data we hold about you (Art. 15 GDPR)</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Rectification</strong> of wrong data (Art. 16 GDPR)</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Erasure</strong> (Art. 17 GDPR). The quickest ways are your delete link and the dashboard</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Restriction</strong> of processing (Art. 18 GDPR)</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Data portability</strong> (Art. 20 GDPR). Logged-in users can export their dashboard</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Withdrawal</strong> of any consent you gave, with effect for the future (Art. 7 (3) GDPR)</li>
+                            </ul>
+                            <div class="modal-note mb-3">
+                                <p class="text-sm text-white/70"><strong class="text-white">Right to object (Art. 21 GDPR):</strong> where we rely on legitimate interests, you can object at any time for reasons arising from your particular situation. We then stop, unless we have compelling legitimate grounds or need the data for legal claims.</p>
+                            </div>
+                            <p class="text-sm text-white/60 mb-3">To use a right, write to <a href="mailto:privacy@tmp0.cc" class="modal-link">privacy@tmp0.cc</a>. We often cannot tell which data belongs to you, because we store no names or addresses. In that case please include the link or file ID (Art. 11 GDPR).</p>
+                            <p class="text-sm text-white/60 mb-3"><strong class="text-white/80">Complaints:</strong> you can complain to any data protection authority, for example the one where you live. The authority responsible for us is the Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen, Kavalleriestr. 2-4, 40213 Düsseldorf, Germany, <a href="https://www.ldi.nrw.de" class="modal-link">ldi.nrw.de</a>.</p>
+                        </section>
+
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Requests from authorities</h3>
+                            <p class="text-sm text-white/60 mb-3">We check every request for its legal basis under German and EU law and hand over only what the law requires.</p>
+                            <p class="text-sm text-white/60 mb-3"><strong class="text-white/80">What we could hand over at all:</strong> for an end-to-end encrypted file, ciphertext and the metadata listed above, never the content, because we do not have the key. For a file or paste without browser encryption, the content is within our reach while it exists.</p>
+                        </section>
+
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Transparency report</h3>
+                            <p class="text-sm text-white/60 mb-3">We publish annual figures on the legal and takedown requests we receive.</p>
+                            <div class="modal-note mb-3">
+                                <table class="w-full text-xs">
+                                    <thead>
+                                        <tr class="border-b border-white/10">
+                                            <th class="text-left text-white/80 pb-2 font-medium">Year</th>
+                                            <th class="text-center text-white/80 pb-2 font-medium">Copyright takedown requests</th>
+                                            <th class="text-center text-white/80 pb-2 font-medium">Government/Legal Requests</th>
+                                            <th class="text-center text-white/80 pb-2 font-medium">Data Disclosed</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="text-white/60">
+                                        <tr class="border-b border-white/5">
+                                            <td class="py-2 text-white/70">2025</td>
+                                            <td class="py-2 text-center"><span class="text-white/70">0</span></td>
+                                            <td class="py-2 text-center"><span class="text-white/70">0</span></td>
+                                            <td class="py-2 text-center"><span class="text-white/70">0</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="py-2 text-white/70">2026</td>
+                                            <td class="py-2 text-center"><span class="text-white/70">4</span></td>
+                                            <td class="py-2 text-center"><span class="text-white/70">0</span></td>
+                                            <td class="py-2 text-center"><span class="text-white/70">0</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="text-sm text-white/40">Last updated: December 2026 • Next update: January 2027</p>
+                        </section>
+
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Contact</h3>
+                            <p class="text-sm text-white/60">Questions about this policy or your data: <a href="mailto:privacy@tmp0.cc" class="modal-link">privacy@tmp0.cc</a>. How files are protected is summarised under <button data-switch-modal="securityModal" class="modal-link cursor-pointer">Security</button>.</p>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="termsModal" class="page-modal fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" data-modal-backdrop></div>
+        <div class="absolute inset-4 md:inset-8 lg:inset-16 overflow-y-auto modal-scroll">
+            <div class="min-h-full flex items-start justify-center py-8">
+                <div class="glass rounded-2xl p-6 md:p-10 w-full max-w-3xl relative">
+                    <button data-close-modal class="modal-close" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+                    <div class="mb-6 beside-close">
+                        <h2 class="text-2xl font-semibold tracking-tight mb-1">Terms of Service</h2>
+                        <p class="text-sm text-white/40">The rules for using tmp0.cc. Last updated December 2026.</p>
+                    </div>
+
+                    <nav class="api-nav mb-8" aria-label="Sections of the terms of service">
+                        <button type="button" data-api-jump="terms-service">The service</button>
+                        <button type="button" data-api-jump="terms-rules">Your responsibilities</button>
+                        <button type="button" data-api-jump="terms-limits">Limits</button>
+                        <button type="button" data-api-jump="terms-liability">Liability</button>
+                        <button type="button" data-api-jump="terms-law">Governing law</button>
+                    </nav>
+
+                    <div class="space-y-6 text-sm text-white/70 leading-relaxed">
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">1. Agreement</h3>
+                            <p class="text-sm text-white/60 mb-3">These terms apply between you and the operator of tmp0.cc, Niklas Holfert (see the <button data-switch-modal="imprintModal" class="modal-link cursor-pointer">imprint</button>), whenever you use the service. The service is private, non-commercial and free of charge.</p>
+                        </section>
+                        <section id="terms-service" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">2. The service</h3>
+                            <p class="text-sm text-white/60 mb-3">tmp0.cc stores files and text for a limited time and makes them available through a link. It can be used without an account. Logging in with Discord is optional and only adds a dashboard.</p>
+                            <ul class="space-y-2 text-sm text-white/60 mb-3">
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Files with a password set on the website</strong> are encrypted in your browser before upload. We cannot decrypt them, and we cannot recover them if the password is lost.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Files without a password</strong> are processed by the server (hash, metadata removal) and then stored encrypted. The page warns you before such an upload.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Pastes</strong> are text and code shared at <a href="/paste" class="modal-link">tmp0.cc/paste</a>. They are stored as sent. A password on a paste restricts who can open it; it does not encrypt the content.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Direct transfer</strong> sends a file from one browser to another. Our server only helps the two browsers find each other and never receives the file.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">The API and the command line tool</strong> offer the same functions to scripts. They are described in the <button data-switch-modal="apiModal" class="modal-link cursor-pointer">API reference</button>.</li>
+                            </ul>
+                            <p class="text-sm text-white/60">What exactly is stored, and how files are protected, is set out in the <button data-switch-modal="privacyModal" class="modal-link cursor-pointer">Privacy Policy</button> and under <button data-switch-modal="securityModal" class="modal-link cursor-pointer">Security</button>. Those descriptions are part of how the service works, not a guarantee of a particular level of security.</p>
+                        </section>
+                        <section id="terms-rules" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">3. Your responsibilities</h3>
+                            <ul class="space-y-2 text-sm text-white/60">
+                                <li class="modal-li modal-li-dot">You are responsible for everything you upload, paste or transfer, and for having the right to share it.</li>
+                                <li class="modal-li modal-li-dot">Don't use the service for anything illegal.</li>
+                                <li class="modal-li modal-li-dot">Don't try to get around rate limits, blocks or other protective measures.</li>
+                                <li class="modal-li modal-li-dot">Keep your links, passwords and delete tokens safe. We cannot restore any of them.</li>
+                            </ul>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">4. Prohibited content</h3>
+                            <div class="modal-note mb-3">
+                                <ul class="space-y-2 text-sm">
+                                    <li class="modal-li modal-li-no">Child sexual abuse material (CSAM)</li>
+                                    <li class="modal-li modal-li-no">Non-consensual intimate imagery</li>
+                                    <li class="modal-li modal-li-no">Terrorist or violent extremist content</li>
+                                    <li class="modal-li modal-li-no">Malware, ransomware and other harmful software</li>
+                                    <li class="modal-li modal-li-no">Stolen data or credentials</li>
+                                    <li class="modal-li modal-li-no">Copyrighted material shared without authorisation</li>
+                                </ul>
+                            </div>
+                            <p class="text-sm text-white/60">These rules apply to files, pastes and direct transfers alike. We may block, flag or remove any content that violates them, and block the client it came from.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">5. How we moderate content</h3>
+                            <ul class="space-y-2 text-sm text-white/60 mb-3">
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Files are not scanned for malware.</strong> Check downloads with your own software before you open them.</li>
+                                <li class="modal-li modal-li-dot">Every upload is compared automatically with a blocklist of known content (by SHA-256) and with patterns of known abuse. Matches are refused. All other file types are accepted, including programs.</li>
+                                <li class="modal-li modal-li-dot">People review reports of illegal content. How to send one is described under <button data-switch-modal="reportModal" class="modal-link cursor-pointer">Report content</button>.</li>
+                                <li class="modal-li modal-li-dot">We remove content that is illegal or breaks these terms, and may block its hash and the client it came from. In doing so we take the rights and interests of everyone involved into account.</li>
+                                <li class="modal-li modal-li-dot">If you disagree with a removal or a block, write to <a href="mailto:support@tmp0.cc" class="modal-link">support@tmp0.cc</a>. A person looks at it again, free of charge.</li>
+                                <li class="modal-li modal-li-dot">A direct transfer never passes through our server, so none of these checks apply to it.</li>
+                            </ul>
+                        </section>
+                        <section id="terms-limits" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">6. Limits</h3>
+                            <ul class="space-y-2 text-sm text-white/60">
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Files:</strong> up to 2 GB each, kept for 1 hour to 30 days</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Pastes:</strong> up to 10,000 lines or 500,000 characters each, kept for 1 hour to 30 days</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Direct transfer:</strong> both sides must be online at the same time, a room expires ten minutes after it was created, and an interrupted transfer has to start again</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Storage:</strong> the total space for files and for pastes is limited. When it is used up, new uploads are refused until space is free again</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Requests:</strong> the number of uploads, downloads and lookups per minute is limited per client. The current figures are in the <button data-switch-modal="apiModal" class="modal-link cursor-pointer">API reference</button></li>
+                            </ul>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">7. Expiry and deletion</h3>
+                            <ul class="space-y-2 text-sm text-white/60">
+                                <li class="modal-li modal-li-dot">Files and pastes are deleted when they expire or when their download or view limit is reached.</li>
+                                <li class="modal-li modal-li-dot">Every upload comes with a secret delete link. Anyone who has it can delete the file or paste.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Five wrong passwords delete a file or paste</strong> whose password is checked by the server. An end-to-end encrypted file is unlocked in your browser, where the server cannot count attempts.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">A restart of the server deletes all files and pastes</strong>, even if they have not expired yet. Do not use tmp0.cc as your only copy.</li>
+                                <li class="modal-li modal-li-dot">Deleted and expired content cannot be recovered. We keep no backups of it.</li>
+                            </ul>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">8. Abuse prevention</h3>
+                            <p class="text-sm text-white/60">We limit requests per client, count failed attempts and watch for patterns of automated abuse, such as rapid or repeated uploads and scanning for links. A client that trips these measures is blocked temporarily, and our team may block it for longer and remove what it uploaded. How this works without storing IP addresses is described in the <button data-switch-modal="privacyModal" class="modal-link cursor-pointer">Privacy Policy</button>.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">9. Age requirement</h3>
+                            <p class="text-sm text-white/60 mb-3">You must be at least 16 years old to use this service. If you are under 18, you need the consent of a parent or guardian.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">10. Availability</h3>
+                            <p class="text-sm text-white/60 mb-3">As a free private project, the service comes with no promise of availability. It can be changed, interrupted or shut down. Where possible, we announce a permanent shutdown on the website in advance.</p>
+                        </section>
+                        <section id="terms-liability" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">11. Liability</h3>
+                            <p class="text-sm text-white/60 mb-3">We are liable without limit for intent and gross negligence, for injury to life, body or health, under the German Product Liability Act, and where we have given a guarantee or fraudulently concealed a defect.</p>
+                            <p class="text-sm text-white/60 mb-3">For slight negligence we are liable only if we breach an essential obligation, meaning one that makes the proper use of the service possible in the first place and on which you may regularly rely. In that case our liability is limited to the damage that is typical and foreseeable for a free, temporary file sharing service.</p>
+                            <p class="text-sm text-white/60 mb-3">Otherwise our liability for slight negligence is excluded. The same applies to the personal liability of people who act for us.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">12. Content of users</h3>
+                            <p class="text-sm text-white/60 mb-3">Files and pastes come from users, not from us, and we do not adopt them as our own. As a hosting service we are not obliged to monitor them in general. We are responsible for them only under the conditions of Art. 6 DSA, in particular once we know of illegal content and do not act.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">13. Claims by third parties</h3>
+                            <p class="text-sm text-white/60 mb-3">If you culpably break the law or these terms with content you share, and a third party makes a claim against us because of it, you reimburse us for the damage this causes, including reasonable costs of legal defence. You can show that the damage was lower or did not occur.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">14. Changes to these terms</h3>
+                            <p class="text-sm text-white/60 mb-3">We may change these terms for future use of the service. We announce important changes on the website before they take effect. For content you have already uploaded, the version that applied at the time of the upload stays in force. If you have a Discord account with us and do not agree, you can delete it at any time.</p>
+                        </section>
+                        <section id="terms-law" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">15. Governing law</h3>
+                            <p class="text-sm text-white/60 mb-3">German law applies, excluding the UN Convention on Contracts for the International Sale of Goods. If you are a consumer living in another country, you keep the protection of the mandatory rules of that country. The courts provided for by law have jurisdiction.</p>
+                            <p class="text-sm text-white/60 mb-3">If one of these terms is invalid, the others remain in force.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">16. Contact</h3>
+                            <p class="text-sm text-white/60 mb-3"><a href="mailto:support@tmp0.cc" class="modal-link">support@tmp0.cc</a></p>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Imprint / Legal Notice Modal -->
+    <div id="imprintModal" class="page-modal fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" data-modal-backdrop></div>
+        <div class="absolute inset-4 md:inset-8 lg:inset-16 overflow-y-auto modal-scroll">
+            <div class="min-h-full flex items-start justify-center py-8">
+                <div class="glass rounded-2xl p-6 md:p-10 w-full max-w-3xl relative">
+                    <button data-close-modal class="modal-close" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+                    <div class="mb-8">
+                        <h2 class="text-2xl font-semibold tracking-tight mb-1">Imprint / Legal Notice</h2>
+                        <p class="text-sm text-white/40">Information under § 5 DDG and § 18 MStV</p>
+                    </div>
+                    <div class="space-y-6 text-sm text-white/70 leading-relaxed">
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Operator</h3>
+                            <p class="text-sm text-white/60 mb-3">Niklas Holfert<br>c/o IP-Management #3097<br>Ludwig-Erhard-Str. 18<br>20459 Hamburg<br>Germany</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Contact</h3>
+                            <p class="text-sm text-white/60 mb-3">Email: <a href="mailto:support@tmp0.cc" class="modal-link">support@tmp0.cc</a><br>Phone: available on request by email</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Responsible for editorial content</h3>
+                            <p class="text-sm text-white/60 mb-3">Responsible for the blog under § 18 (2) of the German Interstate Media Treaty (MStV): Niklas Holfert, address as above.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">About this service</h3>
+                            <p class="text-sm text-white/60 mb-3">tmp0.cc is a private, non-commercial project run by an individual. It is free of charge, carries no advertising and takes no donations. There is no company behind it, and therefore no register entry and no VAT identification number.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Points of contact under the Digital Services Act</h3>
+                            <ul class="space-y-2 text-sm text-white/60 mb-3">
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Authorities, the European Commission and the European Board for Digital Services</strong> (Art. 11 DSA): <a href="mailto:support@tmp0.cc" class="modal-link">support@tmp0.cc</a></li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Users</strong> (Art. 12 DSA): <a href="mailto:support@tmp0.cc" class="modal-link">support@tmp0.cc</a></li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Reports of illegal content</strong> (Art. 16 DSA): <button data-switch-modal="reportModal" class="modal-link cursor-pointer">how to report</button> or <a href="mailto:abuse@tmp0.cc" class="modal-link">abuse@tmp0.cc</a></li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Languages</strong>: English and German</li>
+                            </ul>
+                        </section>
+                        <section>
+                            <div class="modal-note">
+                                <p class="text-sm text-white/60 mb-2">For all contact channels (support, legal, abuse, privacy, security), see:</p>
+                                <div class="flex flex-wrap gap-2">
+                                    <button data-switch-modal="contactModal" class="btn-secondary px-4 py-2 rounded-full text-xs font-semibold">Contact</button>
+                                    <button data-switch-modal="securityModal" class="btn-secondary px-4 py-2 rounded-full text-xs font-semibold">Security & Responsible Disclosure</button>
+                                    <a href="/.well-known/security.txt" class="btn-secondary px-4 py-2 rounded-full text-xs font-semibold">security.txt</a>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="contactModal" class="page-modal fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" data-modal-backdrop></div>
+        <div class="absolute inset-4 md:inset-8 lg:inset-16 overflow-y-auto modal-scroll">
+            <div class="min-h-full flex items-start justify-center py-8">
+                <div class="glass rounded-2xl p-6 md:p-10 w-full max-w-3xl relative">
+                    <button data-close-modal class="modal-close" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+                    <div class="mb-8">
+                        <h2 class="text-2xl font-semibold tracking-tight mb-1">Get in Touch</h2>
+                        <p class="text-sm text-white/40">Choose the right channel for your inquiry</p>
+                    </div>
+                    <div class="grid md:grid-cols-2 gap-3 mb-6">
+                        <a href="mailto:support@tmp0.cc" class="block p-4 rounded-xl link-row"><h3 class="font-semibold text-white text-sm mb-0.5">General Support</h3><p class="text-sm text-white/50">support@tmp0.cc</p></a>
+                        <a href="mailto:abuse@tmp0.cc" class="block p-4 rounded-xl link-row"><h3 class="font-semibold text-white text-sm mb-0.5">Report Abuse</h3><p class="text-sm text-white/50">abuse@tmp0.cc</p></a>
+                        <a href="mailto:legal@tmp0.cc" class="block p-4 rounded-xl link-row"><h3 class="font-semibold text-white text-sm mb-0.5">Legal</h3><p class="text-sm text-white/50">legal@tmp0.cc</p></a>
+                        <a href="mailto:privacy@tmp0.cc" class="block p-4 rounded-xl link-row"><h3 class="font-semibold text-white text-sm mb-0.5">Privacy Concerns</h3><p class="text-sm text-white/50">privacy@tmp0.cc</p></a>
+                    </div>
+                    <div class="modal-note">
+                        <div class="flex items-start gap-3">
+                                                        <div>
+                                <h3 class="font-semibold text-white text-sm mb-1">Response Times</h3>
+                                <p class="text-sm text-white/50">We respond within <strong class="text-white/70">24-48 hours</strong>. Abuse reports prioritized within <strong class="text-white/70">24 hours</strong>.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-center text-xs text-white/40">
+                        <p>We respond in English and German.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="apiModal" class="page-modal fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" data-modal-backdrop></div>
+        <div class="absolute inset-4 md:inset-8 lg:inset-16 overflow-y-auto modal-scroll">
+            <div class="min-h-full flex items-start justify-center py-8">
+                <div class="glass rounded-2xl p-6 md:p-10 w-full api-dialog relative">
+                    <button data-close-modal class="modal-close" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+                    <div class="mb-6 beside-close">
+                        <h2 class="text-2xl font-semibold tracking-tight mb-1">API reference</h2>
+                        <p class="text-sm text-white/40">Upload files, create pastes and check what the server stored, over plain HTTPS. No account and no key required.</p>
+                    </div>
+
+                    <dl class="api-facts mb-5">
+                        <div><dt>Base URL</dt><dd><code>https://tmp0.cc/api</code></dd></div>
+                        <div><dt>Authentication</dt><dd>None</dd></div>
+                        <div><dt>Format</dt><dd>JSON responses, UTF-8</dd></div>
+                        <div><dt>Largest file</dt><dd>2 GB, in chunks of 50 MB</dd></div>
+                    </dl>
+
+                    <nav class="api-nav mb-8" aria-label="Sections of the API reference">
+                        <button type="button" data-api-jump="api-basics">Basics</button>
+                        <button type="button" data-api-jump="api-files">Files</button>
+                        <button type="button" data-api-jump="api-pastes">Pastes</button>
+                        <button type="button" data-api-jump="api-chunks">Large files</button>
+                        <button type="button" data-api-jump="api-signed">Signed links</button>
+                        <button type="button" data-api-jump="api-events">Live events</button>
+                        <button type="button" data-api-jump="api-verify">Verification</button>
+                        <button type="button" data-api-jump="api-limits">Rate limits</button>
+                        <button type="button" data-api-jump="api-errors">Errors</button>
+                        <button type="button" data-api-jump="api-tools">Tools</button>
+                    </nav>
+
+                    <div>
+
+                        <!-- ============ Basics ============ -->
+                        <section id="api-basics" class="api-section">
+                            <h3>Basics</h3>
+                            <p class="api-lead">All paths below are relative to the base URL. The fastest way in is a single request:</p>
+                            <div class="api-code mb-4">
+<pre><span class="api-prompt">$</span> curl -F "file=@report.pdf" https://tmp0.cc/api/v2/upload</pre>
+                            </div>
+                            <div class="api-table-wrap">
+                                <table class="api-table">
+                                    <tbody>
+                                        <tr>
+                                            <td>Identifiers</td>
+                                            <td>File and paste IDs are 12 letters and digits. A delete token is 32. The delete token is returned once, when the file or paste is created, and cannot be looked up later.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Expiry</td>
+                                            <td><code>1h</code>, <code>6h</code>, <code>12h</code>, <code>1d</code>, <code>3d</code>, <code>7d</code>, <code>14d</code> or <code>30d</code>. The default is <code>7d</code>, and a value that is not recognised falls back to it instead of failing.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Passwords</td>
+                                            <td>A <code>password</code> sent to the API is checked by the server and stored as a hash; it may be up to 72 bytes long. Five wrong attempts delete the file or paste. For end-to-end encryption, encrypt before you upload, as the <button type="button" data-api-jump="api-tools" class="modal-link">command line tool</button> does with <code>-e</code>.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Timestamps</td>
+                                            <td><code>expiresAt</code> on files and pastes is the server's local time without a UTC offset. Signed links and the transparency log use UTC.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Browsers</td>
+                                            <td>The API is made for scripts, servers and tools. It sends no CORS headers, and a request from another website that changes something is refused with <code>403</code>.</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Timing</td>
+                                            <td>Lookups, deletions and refused downloads take at least 200&nbsp;ms, so the timing does not reveal whether an ID exists.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+
+                        <!-- ============ Files ============ -->
+                        <section id="api-files" class="api-section">
+                            <h3>Files</h3>
+                            <p class="api-lead">Upload a file, read its status, download it and delete it. Every stored file is encrypted at rest and removed when it expires or reaches its download limit.</p>
+
+                            <details class="api-endpoint" open>
+                                <summary><span class="api-method api-method-post">POST</span><span class="api-path">/v2/upload</span><span class="api-summary">Upload a file of up to 50 MB</span></summary>
+                                <div class="api-body">
+                                    <p class="api-text">Send <code>multipart/form-data</code>. Only <code>file</code> is required. A request may carry at most 50 MB; a larger file goes in chunks, see <button type="button" data-api-jump="api-chunks" class="modal-link">Large files</button>.</p>
+                                    <div class="api-table-wrap">
+                                        <table class="api-table">
+                                            <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+                                            <tbody>
+                                                <tr><td><code>file</code><span class="api-required">required</span></td><td class="api-type">file</td><td>The file, up to 50 MB.</td></tr>
+                                                <tr><td><code>expires</code></td><td class="api-type">string</td><td>How long to keep it. Default <code>7d</code>.</td></tr>
+                                                <tr><td><code>maxDownloads</code></td><td class="api-type">integer</td><td>Delete after this many downloads. At least 1; unlimited when left out.</td></tr>
+                                                <tr><td><code>burnAfterReading</code></td><td class="api-type">boolean</td><td>Delete after the first download.</td></tr>
+                                                <tr><td><code>password</code></td><td class="api-type">string</td><td>Required again to download. Up to 72 bytes.</td></tr>
+                                                <tr><td><code>note</code></td><td class="api-type">string</td><td>Shown to the recipient on the download page. Cut off after 500 characters.</td></tr>
+                                                <tr><td><code>clientEncrypted</code></td><td class="api-type">boolean</td><td>The file is already encrypted in the tmp0 end-to-end format. The download page then asks for the password and decrypts in the browser. Parameters: <code>GET /v1/crypto/manifest</code>.</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div>
+                                        <p class="api-label">Request</p>
+                                        <div class="api-code">
+<pre><span class="api-prompt">$</span> curl https://tmp0.cc/api/v2/upload \
+       -F "file=@report.pdf" \
+       -F "expires=1d" \
+       -F "maxDownloads=5" \
+       -F "note=Q3 figures"</pre>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <p class="api-label">Response &middot; 200</p>
+                                        <div class="api-code">
+<pre>{
+  "success": true,
+  "fileId": "a1B2c3D4e5F6",
+  "sha256": "9f86d081884c7d65…",
+  "url": "/d/a1B2c3D4e5F6",
+  "fullUrl": "https://tmp0.cc/d/a1B2c3D4e5F6",
+  "directDownloadUrl": "https://tmp0.cc/api/file/a1B2c3D4e5F6/download",
+  "deleteToken": "k7Qm…",
+  "deleteUrl": "https://tmp0.cc/delete/a1B2c3D4e5F6?token=k7Qm…",
+  "fileInfo": { "expires": "1d", "maxDownloads": 5 }
+}</pre>
+                                        </div>
+                                    </div>
+                                    <p class="api-text"><code>fullUrl</code> is the page to share. <code>sha256</code> is the hash of the bytes as the server received them. <code>directDownloadUrl</code> answers to <code>POST</code>, not <code>GET</code>.</p>
+                                    <p class="api-text">Refused with <code>413</code> over 50 MB, and with <code>400</code>: empty files and files on the hash blocklist.</p>
+                                </div>
+                            </details>
+
+                            <details class="api-endpoint">
+                                <summary><span class="api-method api-method-get">GET</span><span class="api-path">/file/{id}/info</span><span class="api-summary">Status, expiry and counters</span></summary>
+                                <div class="api-body">
+                                    <p class="api-text">Always answers <code>200</code>. A file that does not exist, has expired or has used up its downloads comes back as <code>"available": false</code> with a <code>message</code>. Fields without a value are left out.</p>
+                                    <div class="api-code">
+<pre>{
+  "available": true,
+  "fileName": "report.pdf",
+  "fileSize": 482113,
+  "contentType": "application/pdf",
+  "note": "Q3 figures",
+  "passwordRequired": false,
+  "clientEncrypted": false,
+  "burnAfterReading": false,
+  "viewCount": 3,
+  "downloadCount": 1,
+  "maxDownloads": 5,
+  "expiresAt": "2026-11-12T14:03:27",
+  "scanStatus": "SKIPPED",
+  "fileHash": "9f86d081884c7d65…",
+  "riskLevel": "low"
+}</pre>
+                                    </div>
+                                    <p class="api-text"><code>scanStatus</code> is <code>PENDING</code>, <code>CLEAN</code>, <code>INFECTED</code>, <code>ERROR</code> or <code>SKIPPED</code>. We currently run no malware scan, so it is always <code>SKIPPED</code>. After 15 requests for IDs that do not exist, an address is locked out of this route for 30 minutes.</p>
+                                </div>
+                            </details>
+
+                            <details class="api-endpoint">
+                                <summary><span class="api-method api-method-get">GET</span><span class="api-path">/v2/files/{id}</span><span class="api-summary">The same, with 404 for missing files</span></summary>
+                                <div class="api-body">
+                                    <p class="api-text">Returns <code>404</code> with <code>{ "success": false, "error": "…" }</code> when the file is not available, which is easier to handle in a script. On success every field is present; text fields without a value are empty strings and <code>maxDownloads</code> is <code>0</code> for unlimited.</p>
+                                    <p class="api-text">Fields: <code>fileId</code>, <code>fileName</code>, <code>fileSize</code>, <code>contentType</code>, <code>note</code>, <code>clientEncrypted</code>, <code>burnAfterReading</code>, <code>expiresAt</code>, <code>downloadCount</code>, <code>maxDownloads</code>, <code>viewCount</code>, <code>scanStatus</code>, <code>scanResult</code>, <code>fileHash</code>, <code>signed</code>, <code>signatureVerified</code>, <code>senderPublicKey</code>, <code>senderFingerprint</code>, <code>isolated</code>, <code>executable</code>, <code>detectedMimeType</code>, <code>mimeTypeMismatch</code>, <code>riskLevel</code> and <code>privacyLevel</code> (<code>basic</code>, <code>standard</code>, <code>high</code> or <code>maximum</code>).</p>
+                                </div>
+                            </details>
+
+                            <details class="api-endpoint">
+                                <summary><span class="api-method api-method-post">POST</span><span class="api-path">/file/{id}/download</span><span class="api-summary">Download the file</span></summary>
+                                <div class="api-body">
+                                    <p class="api-text">Answers with the file itself and a <code>Content-Disposition</code> header carrying its name. The request counts as a download: it uses up one of <code>maxDownloads</code> and destroys a burn-after-reading file. For a protected file, send <code>password</code> as a form field.</p>
+                                    <div class="api-code">
+<pre><span class="api-prompt">$</span> curl -X POST -OJ https://tmp0.cc/api/file/a1B2c3D4e5F6/download
+
+<span class="api-prompt">$</span> curl -X POST -OJ -d "password=correct horse" \
+       https://tmp0.cc/api/file/a1B2c3D4e5F6/download</pre>
+                                    </div>
+                                    <div class="api-table-wrap">
+                                        <table class="api-table">
+                                            <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+                                            <tbody>
+                                                <tr><td><code>400</code></td><td>Not found, expired, download limit reached, blocked, or a password is required and none was sent. The reason is in <code>error</code>.</td></tr>
+                                                <tr><td><code>401</code></td><td>Wrong password. <code>remainingAttempts</code> says how many are left.</td></tr>
+                                                <tr><td><code>410</code></td><td>The fifth wrong password deleted the file.</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <p class="api-text">A file that was encrypted before upload is sent as it was stored. Decrypting it is up to the client.</p>
+                                </div>
+                            </details>
+
+                            <details class="api-endpoint">
+                                <summary><span class="api-method api-method-delete">DELETE</span><span class="api-path">/file/{id}?token={deleteToken}</span><span class="api-summary">Delete before it expires</span></summary>
+                                <div class="api-body">
+                                    <div class="api-code">
+<pre><span class="api-prompt">$</span> curl -X DELETE "https://tmp0.cc/api/file/a1B2c3D4e5F6?token=k7Qm…"
+
+{ "success": true, "message": "File deleted successfully" }</pre>
+                                    </div>
+                                    <p class="api-text">A wrong token is answered with <code>403</code> and <code>remainingAttempts</code>. After ten wrong tokens the address is blocked from deleting for an hour (<code>429</code>).</p>
+                                </div>
+                            </details>
+
+                            <details class="api-endpoint">
+                                <summary><span class="api-method api-method-get">GET</span><span class="api-path">/file/{id}/preview</span><span class="api-summary">Inline preview of an image</span></summary>
+                                <div class="api-body">
+                                    <p class="api-text">Returns the image for PNG, JPEG, GIF, WebP and SVG files that have no password, and <code>404</code> for everything else. It does not count as a download and supports <code>ETag</code> / <code>If-None-Match</code>.</p>
+                                </div>
+                            </details>
+                        </section>
+
+                        <!-- ============ Pastes ============ -->
+                        <section id="api-pastes" class="api-section">
+                            <h3>Pastes</h3>
+                            <p class="api-lead">Text and code with syntax highlighting. A paste holds up to 10,000 lines or 500,000 characters.</p>
+
+                            <details class="api-endpoint" open>
+                                <summary><span class="api-method api-method-post">POST</span><span class="api-path">/snippet/create</span><span class="api-summary">Create a paste from text or JSON</span></summary>
+                                <div class="api-body">
+                                    <p class="api-text">With <code>Content-Type: text/plain</code> the body is the paste and the options are query parameters, which suits a pipe. With <code>application/json</code> the same options go into the body, next to <code>content</code>.</p>
+                                    <div class="api-table-wrap">
+                                        <table class="api-table">
+                                            <thead><tr><th>Option</th><th>Type</th><th>Description</th></tr></thead>
+                                            <tbody>
+                                                <tr><td><code>content</code><span class="api-required">required</span></td><td class="api-type">string</td><td>JSON only. With <code>text/plain</code> it is the request body.</td></tr>
+                                                <tr><td><code>language</code></td><td class="api-type">string</td><td>For highlighting, such as <code>python</code>, <code>go</code>, <code>json</code> or <code>bash</code>. Detected from the content when left out.</td></tr>
+                                                <tr><td><code>autoDetect</code></td><td class="api-type">boolean</td><td>Default <code>true</code>. Set <code>false</code> to store a paste without a language as plain text.</td></tr>
+                                                <tr><td><code>title</code></td><td class="api-type">string</td><td>Shown above the paste. A file name here also helps detection.</td></tr>
+                                                <tr><td><code>expires</code></td><td class="api-type">string</td><td>How long to keep it. Default <code>7d</code>.</td></tr>
+                                                <tr><td><code>maxDownloads</code></td><td class="api-type">integer</td><td>Delete after this many views.</td></tr>
+                                                <tr><td><code>burnAfterReading</code></td><td class="api-type">boolean</td><td>Delete after the first view.</td></tr>
+                                                <tr><td><code>password</code></td><td class="api-type">string</td><td>Required again to read. Up to 72 bytes.</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div>
+                                        <p class="api-label">Request</p>
+                                        <div class="api-code">
+<pre><span class="api-prompt">$</span> cat main.py | curl --data-binary @- \
+       -H "Content-Type: text/plain" \
+       "https://tmp0.cc/api/snippet/create?expires=1d&amp;title=main.py"
+
+<span class="api-prompt">$</span> curl https://tmp0.cc/api/snippet/create \
+       -H "Content-Type: application/json" \
+       -d '{"content":"print(1)","language":"python","burnAfterReading":true}'</pre>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <p class="api-label">Response &middot; 200</p>
+                                        <div class="api-code">
+<pre>{
+  "success": true,
+  "snippetId": "b2C3d4E5f6A1",
+  "language": "python",
+  "url": "/paste/b2C3d4E5f6A1",
+  "fullUrl": "https://tmp0.cc/paste/b2C3d4E5f6A1",
+  "rawUrl": "https://tmp0.cc/api/snippet/b2C3d4E5f6A1/raw",
+  "deleteToken": "p9Xw…",
+  "deleteUrl": "https://tmp0.cc/paste/b2C3d4E5f6A1/delete?token=p9Xw…"
+}</pre>
+                                        </div>
+                                    </div>
+                                    <p class="api-text">Use <code>--data-binary</code>, not <code>-d</code>: curl's <code>-d</code> removes the line breaks. A burn-after-reading paste also returns <code>"burnAfterReading": true</code>.</p>
+                                </div>
+                            </details>
+
+                            <details class="api-endpoint">
+                                <summary><span class="api-method api-method-get">GET</span><span class="api-path">/snippet/{id}/raw</span><span class="api-summary">The paste as plain text</span></summary>
+                                <div class="api-body">
+                                    <div class="api-code">
+<pre><span class="api-prompt">$</span> curl https://tmp0.cc/api/snippet/b2C3d4E5f6A1/raw
+<span class="api-prompt">$</span> curl "https://tmp0.cc/api/snippet/b2C3d4E5f6A1/raw?password=…"</pre>
+                                    </div>
+                                    <p class="api-text">Each <code>GET</code> counts as a view and uses up a burn-after-reading paste. <code>HEAD</code> on the same address only says whether the paste exists (<code>200</code> or <code>404</code>) and counts nothing. Errors on this route are plain text: <code>401</code> for a wrong password, <code>410</code> once the fifth wrong password has deleted the paste.</p>
+                                </div>
+                            </details>
+
+                            <details class="api-endpoint">
+                                <summary><span class="api-method api-method-post">POST</span><span class="api-path">/snippet/{id}/content</span><span class="api-summary">The paste as JSON, with its metadata</span></summary>
+                                <div class="api-body">
+                                    <p class="api-text">Takes <code>password</code> as a form field or query parameter when the paste is protected. Counts as a view, like <code>/raw</code>.</p>
+                                    <div class="api-code">
+<pre>{
+  "success": true,
+  "content": "print(1)",
+  "language": "python",
+  "title": "main.py",
+  "lineCount": 1,
+  "charCount": 8
+}</pre>
+                                    </div>
+                                </div>
+                            </details>
+
+                            <details class="api-endpoint">
+                                <summary><span class="api-method api-method-get">GET</span><span class="api-path">/snippet/{id}/info</span><span class="api-summary">Metadata without reading the paste</span></summary>
+                                <div class="api-body">
+                                    <p class="api-text">Does not count as a view. Always answers <code>200</code>; a paste that is gone comes back as <code>"available": false</code> with a <code>message</code>.</p>
+                                    <div class="api-code">
+<pre>{
+  "available": true,
+  "snippetId": "b2C3d4E5f6A1",
+  "title": "main.py",
+  "language": "python",
+  "lineCount": 1,
+  "charCount": 8,
+  "passwordProtected": false,
+  "clientEncrypted": false,
+  "burnAfterReading": false,
+  "remainingDownloads": 4,
+  "expiresAt": "2026-11-12T14:03:27"
+}</pre>
+                                    </div>
+                                </div>
+                            </details>
+
+                            <details class="api-endpoint">
+                                <summary><span class="api-method api-method-delete">DELETE</span><span class="api-path">/snippet/{id}?token={deleteToken}</span><span class="api-summary">Delete a paste</span></summary>
+                                <div class="api-body">
+                                    <p class="api-text">Works like deleting a file: <code>200</code> with <code>"success": true</code>, <code>403</code> with <code>remainingAttempts</code> for a wrong token.</p>
+                                </div>
+                            </details>
+                        </section>
+
+                        <!-- ============ Large files ============ -->
+                        <section id="api-chunks" class="api-section">
+                            <h3>Large files</h3>
+                            <p class="api-lead">A request may carry at most 50 MB, so a larger file is sent in chunks: start the upload, send each chunk, then complete it. The options go with the last step and are the same as for <code>POST /v2/upload</code>; the answer is the same too.</p>
+                            <div class="api-code mb-4">
+<pre><span class="api-prompt">$</span> curl https://tmp0.cc/api/v2/upload/init \
+       -d "fileName=backup.tar.gz" -d "fileSize=131072000"
+
+{ "success": true, "uploadId": "9f3c2a71b04e5d18", "chunkSize": 52428800, "totalChunks": 3 }
+
+<span class="api-prompt">$</span> split -b 50m backup.tar.gz part.
+<span class="api-prompt">$</span> i=0; for part in part.*; do
+    curl https://tmp0.cc/api/v2/upload/chunk -F "uploadId=9f3c2a71b04e5d18" \
+         -F "chunkIndex=$i" -F "chunk=@$part"
+    i=$((i+1))
+  done
+
+<span class="api-prompt">$</span> curl https://tmp0.cc/api/v2/upload/complete \
+       -d "uploadId=9f3c2a71b04e5d18" -d "expires=1d"</pre>
+                            </div>
+
+                            <details class="api-endpoint" open>
+                                <summary><span class="api-method api-method-post">POST</span><span class="api-path">/v2/upload/init</span><span class="api-summary">Start a chunked upload</span></summary>
+                                <div class="api-body">
+                                    <div class="api-table-wrap">
+                                        <table class="api-table">
+                                            <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+                                            <tbody>
+                                                <tr><td><code>fileName</code><span class="api-required">required</span></td><td class="api-type">string</td><td>Name the file is stored and offered under.</td></tr>
+                                                <tr><td><code>fileSize</code><span class="api-required">required</span></td><td class="api-type">integer</td><td>Size in bytes, up to 2 GB.</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <p class="api-text">Form fields or query parameters. The answer gives <code>uploadId</code>, <code>chunkSize</code> in bytes and <code>totalChunks</code>; go by these rather than by the numbers on this page. Starting counts against the upload limit. One address may have three uploads open at a time; a fourth is answered with <code>429</code>.</p>
+                                </div>
+                            </details>
+
+                            <details class="api-endpoint">
+                                <summary><span class="api-method api-method-post">POST</span><span class="api-path">/v2/upload/chunk</span><span class="api-summary">Send one chunk</span></summary>
+                                <div class="api-body">
+                                    <p class="api-text"><code>multipart/form-data</code> with <code>uploadId</code>, <code>chunkIndex</code> (from 0) and the bytes as <code>chunk</code>. Chunk <em>n</em> holds the bytes from <em>n</em>&nbsp;&times;&nbsp;<code>chunkSize</code> on, and every chunk is exactly <code>chunkSize</code> bytes except the last, which holds the rest. A chunk of another size is refused with <code>400</code>.</p>
+                                    <div class="api-code">
+<pre>{ "success": true, "uploadedChunks": 1, "totalChunks": 3 }</pre>
+                                    </div>
+                                    <p class="api-text">Chunks may arrive in any order and several at once. One that failed can simply be sent again; it replaces the earlier copy. Chunks count against a limit of their own, 500 a minute.</p>
+                                </div>
+                            </details>
+
+                            <details class="api-endpoint">
+                                <summary><span class="api-method api-method-post">POST</span><span class="api-path">/v2/upload/complete</span><span class="api-summary">Store the file</span></summary>
+                                <div class="api-body">
+                                    <p class="api-text"><code>uploadId</code>, plus any of <code>expires</code>, <code>maxDownloads</code>, <code>burnAfterReading</code>, <code>password</code>, <code>note</code> and <code>clientEncrypted</code> as described for <button type="button" data-api-jump="api-files" class="modal-link"><code>POST /v2/upload</code></button>. Answers with the same JSON. While chunks are missing it answers <code>400</code> with how many have arrived, and the upload stays open for the rest; a mistake in the options is answered with <code>400</code> as well and leaves the chunks where they are.</p>
+                                </div>
+                            </details>
+
+                            <details class="api-endpoint">
+                                <summary><span class="api-method api-method-delete">DELETE</span><span class="api-path">/v2/upload/{uploadId}</span><span class="api-summary">Give up an upload</span></summary>
+                                <div class="api-body">
+                                    <p class="api-text">Deletes the chunks sent so far and frees the slot. Always answers <code>200</code>.</p>
+                                </div>
+                            </details>
+
+                            <p class="api-text mt-3">Every request of an upload must come from the address that started it; for any other address the upload does not exist (<code>410</code>). An upload that receives no chunk for 60 minutes is discarded and is then answered with <code>410</code> as well, like one that is completed or cancelled.</p>
+                        </section>
+
+                        <!-- ============ Signed links ============ -->
+                        <section id="api-signed" class="api-section">
+                            <h3>Signed download links</h3>
+                            <p class="api-lead">A plain <code>GET</code> address for a file, signed with HMAC-SHA256, that expires by itself. Useful wherever a <code>POST</code> is impractical: <code>wget</code>, a build script, a link in a message. Files with a password cannot be served this way.</p>
+
+                            <details class="api-endpoint" open>
+                                <summary><span class="api-method api-method-post">POST</span><span class="api-path">/v1/signed/generate</span><span class="api-summary">Create a signed link</span></summary>
+                                <div class="api-body">
+                                    <div class="api-table-wrap">
+                                        <table class="api-table">
+                                            <thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead>
+                                            <tbody>
+                                                <tr><td><code>fileId</code><span class="api-required">required</span></td><td class="api-type">string</td><td>The file to link to.</td></tr>
+                                                <tr><td><code>ttl</code></td><td class="api-type">integer</td><td>Lifetime in seconds, from 1 to 604800 (7 days). Default 3600.</td></tr>
+                                                <tr><td><code>oneTimeUse</code></td><td class="api-type">boolean</td><td>The link works for one download.</td></tr>
+                                                <tr><td><code>ipBinding</code></td><td class="api-type">boolean</td><td>The link works only from the address that requested it.</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="api-code">
+<pre><span class="api-prompt">$</span> curl https://tmp0.cc/api/v1/signed/generate \
+       -H "Content-Type: application/json" \
+       -d '{"fileId":"a1B2c3D4e5F6","ttl":900,"oneTimeUse":true}'
+
+{
+  "signedUrl": "https://tmp0.cc/api/v1/signed/download/a1B2c3D4e5F6?sig=…&amp;exp=…&amp;nonce=…&amp;otu=1",
+  "fileId": "a1B2c3D4e5F6",
+  "expiresIn": 900,
+  "ipBound": false,
+  "oneTimeUse": true
+}</pre>
+                                    </div>
+                                    <p class="api-text">Use <code>signedUrl</code> exactly as returned; changing any part of it invalidates the signature. Booleans must be real JSON booleans.</p>
+                                </div>
+                            </details>
+
+                            <details class="api-endpoint">
+                                <summary><span class="api-method api-method-get">GET</span><span class="api-path">/v1/signed/download/{id}</span><span class="api-summary">Download through a signed link</span></summary>
+                                <div class="api-body">
+                                    <p class="api-text">Counts as a download like any other. <code>HEAD</code> checks the link and returns the file's headers without using up a one-time link or a download.</p>
+                                    <div class="api-table-wrap">
+                                        <table class="api-table">
+                                            <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+                                            <tbody>
+                                                <tr><td><code>403</code></td><td>The signature is wrong, the link has expired, or it is bound to another address.</td></tr>
+                                                <tr><td><code>404</code></td><td>The file is gone, or it needs a password.</td></tr>
+                                                <tr><td><code>410</code></td><td>A one-time link that has been used.</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </details>
+
+                            <details class="api-endpoint">
+                                <summary><span class="api-method api-method-post">POST</span><span class="api-path">/v1/signed/verify</span><span class="api-summary">Check a link without downloading</span></summary>
+                                <div class="api-body">
+                                    <p class="api-text">Body: <code>{ "url": "…" }</code>. The link is checked for the address that asks, so one bound to another address reports as not valid.</p>
+                                    <div class="api-code">
+<pre>{
+  "valid": true,
+  "message": "Valid signature",
+  "fileId": "a1B2c3D4e5F6",
+  "expiresAt": "2026-11-11T13:18:27Z",
+  "remainingSeconds": 842,
+  "ipBound": false,
+  "oneTimeUse": true,
+  "alreadyUsed": false
+}</pre>
+                                    </div>
+                                </div>
+                            </details>
+                        </section>
+
+                        <!-- ============ Live events ============ -->
+                        <section id="api-events" class="api-section">
+                            <h3>Live events</h3>
+                            <p class="api-lead">Watch a file instead of polling it. The stream is Server-Sent Events, so <code>curl -N</code> or an <code>EventSource</code> is enough.</p>
+
+                            <details class="api-endpoint" open>
+                                <summary><span class="api-method api-method-get">GET</span><span class="api-path">/v2/events/{id}</span><span class="api-summary">Subscribe to a file</span></summary>
+                                <div class="api-body">
+                                    <div class="api-code">
+<pre><span class="api-prompt">$</span> curl -N https://tmp0.cc/api/v2/events/a1B2c3D4e5F6
+
+event:connected
+data:{"fileId":"a1B2c3D4e5F6","status":"connected","downloadCount":0,"maxDownloads":5,"expiresAt":"2026-11-12T14:03:27"}
+
+event:download
+data:{"downloadCount":1,"maxDownloads":5,"timestamp":1794402207000}</pre>
+                                    </div>
+                                    <div class="api-table-wrap">
+                                        <table class="api-table">
+                                            <thead><tr><th>Event</th><th>Sent when</th><th>Data</th></tr></thead>
+                                            <tbody>
+                                                <tr><td><code>connected</code></td><td>The stream opens.</td><td><code>fileId</code>, <code>status</code>, <code>downloadCount</code>, <code>maxDownloads</code>, <code>expiresAt</code></td></tr>
+                                                <tr><td><code>download</code></td><td>The file is downloaded.</td><td><code>downloadCount</code>, <code>maxDownloads</code> (<code>-1</code> for unlimited), <code>timestamp</code></td></tr>
+                                                <tr><td><code>maxReached</code></td><td>The download limit is used up.</td><td><code>message</code></td></tr>
+                                                <tr><td><code>expiring</code></td><td>Every 30 seconds during the last hour.</td><td><code>minutesRemaining</code></td></tr>
+                                                <tr><td><code>deleted</code></td><td>The file is deleted. The stream ends.</td><td><code>reason</code>, <code>timestamp</code></td></tr>
+                                                <tr><td><code>unavailable</code></td><td>The file expired or is gone. The stream ends.</td><td><code>reason</code></td></tr>
+                                                <tr><td><code>error</code></td><td>The subscription was refused. The stream ends.</td><td><code>error</code></td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <p class="api-text">A <code>keepalive</code> comment is written every 30 seconds. A stream is closed after 30 minutes; reconnect to keep watching. One address may hold five streams at a time.</p>
+                                </div>
+                            </details>
+                        </section>
+
+                        <!-- ============ Verification ============ -->
+                        <section id="api-verify" class="api-section">
+                            <h3>Verification</h3>
+                            <p class="api-lead">Every upload, download and deletion is recorded in an append-only, signed log that contains hashes only. These routes let anyone check a file against it, and read how files are encrypted. They are read-only and need nothing but a file ID.</p>
+                            <div class="api-table-wrap">
+                                <table class="api-table">
+                                    <thead><tr><th>Endpoint</th><th>Returns</th></tr></thead>
+                                    <tbody>
+                                        <tr><td><code>GET /v1/transparency/verify/{id}</code></td><td>Whether the file's log entry and its signature check out: <code>valid</code>, <code>message</code>, <code>logId</code>, <code>merkleRoot</code>, <code>timestamp</code>, <code>signature</code>.</td></tr>
+                                        <tr><td><code>GET /v1/transparency/log/{id}</code></td><td>The latest entry for a file: <code>operationType</code>, <code>contentHash</code>, <code>entryHash</code>, <code>merkleRoot</code>, <code>treeSize</code>, <code>totalEntries</code>. <code>404</code> if there is none.</td></tr>
+                                        <tr><td><code>GET /v1/transparency/verify/entry/{logId}</code></td><td>The check for a single entry, with its <code>previousHash</code>.</td></tr>
+                                        <tr><td><code>GET /v1/transparency/sth</code></td><td>The signed tree head: <code>treeSize</code>, <code>merkleRoot</code>, <code>timestamp</code>, <code>signature</code>.</td></tr>
+                                        <tr><td><code>GET /v1/transparency/public-log?limit=50</code></td><td>The most recent entries, at most 100.</td></tr>
+                                        <tr><td><code>GET /v1/transparency/stats</code></td><td>Entries per operation, tree size and current root.</td></tr>
+                                        <tr><td><code>GET /v1/crypto/manifest</code></td><td>The algorithms and parameters in use, for end-to-end and at-rest encryption.</td></tr>
+                                        <tr><td><code>GET /v1/crypto/manifest/{id}</code></td><td>The same for one file, with a <code>badgeHash</code> over the answer.</td></tr>
+                                        <tr><td><code>POST /v1/crypto/verify-badge</code></td><td>Body <code>{ "fileId", "badgeHash" }</code>. Says whether a badge hash seen earlier still matches the file.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="api-code mt-3">
+<pre><span class="api-prompt">$</span> curl https://tmp0.cc/api/v1/transparency/verify/a1B2c3D4e5F6
+
+{
+  "valid": true,
+  "message": "…",
+  "fileId": "a1B2c3D4e5F6",
+  "logId": "0b9c7f52-6d1e-4c0a-9a57-3f2f1f6f0f1e",
+  "merkleRoot": "…",
+  "timestamp": "2026-11-11T13:03:27Z",
+  "signature": "…"
+}</pre>
+                            </div>
+                            <p class="api-text mt-3">The <code>verify</code> routes answer <code>200</code> with <code>"valid": false</code> when there is nothing to verify. The same checks have a page of their own at <a href="/verify" class="modal-link">/verify</a>.</p>
+
+                            <p class="api-label mt-6">Service information</p>
+                            <div class="api-table-wrap">
+                                <table class="api-table">
+                                    <tbody>
+                                        <tr><td><code>GET /v2/config</code></td><td>Limits and features as the server enforces them: <code>maxFileSize</code>, <code>apiUpload</code> (the largest request and the chunk size), <code>storageTimes</code>, <code>features</code>, <code>endpoints</code>. Read this instead of hard-coding the values.</td></tr>
+                                        <tr><td><code>GET /storage/status</code></td><td>Storage in bytes: <code>used</code>, <code>limit</code>, <code>available</code>, <code>usedPercent</code>.</td></tr>
+                                        <tr><td><code>GET /v2/stream/status</code></td><td>Open event streams: <code>activeConnections</code>, <code>trackedFiles</code>, <code>status</code>.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+
+                        <!-- ============ Rate limits ============ -->
+                        <section id="api-limits" class="api-section">
+                            <h3>Rate limits</h3>
+                            <p class="api-lead">Limits are counted per IP address and refill continuously over a minute. An address is never stored; it is counted as a keyed hash that is forgotten within hours.</p>
+                            <div class="api-table-wrap">
+                                <table class="api-table">
+                                    <thead><tr><th>What</th><th>Limit</th><th>Applies to</th></tr></thead>
+                                    <tbody>
+                                        <tr><td>File uploads</td><td class="api-type">10 / min</td><td><code>POST /v2/upload</code>, <code>POST /v2/upload/init</code></td></tr>
+                                        <tr><td>Chunks</td><td class="api-type">500 / min</td><td><code>POST /v2/upload/chunk</code></td></tr>
+                                        <tr><td>Pastes</td><td class="api-type">5 / min</td><td><code>POST /snippet/create</code></td></tr>
+                                        <tr><td>Downloads and reads</td><td class="api-type">60 / min</td><td>File downloads, signed downloads, <code>/raw</code>, <code>/content</code></td></tr>
+                                        <tr><td>Downloads of one file</td><td class="api-type">50 / min</td><td>Counted per file, across all addresses</td></tr>
+                                        <tr><td>Metadata</td><td class="api-type">30 / min</td><td>File and paste info, <code>/v2/files</code>, previews, opening an event stream, ShareX configs</td></tr>
+                                        <tr><td>Verification</td><td class="api-type">60 / min</td><td>Transparency log, crypto badges, <code>/v1/signed/verify</code></td></tr>
+                                        <tr><td>Other requests</td><td class="api-type">30 / min</td><td><code>/v1/signed/generate</code>, <code>/v2/config</code>, <code>/v2/stream/status</code></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="api-text mt-3">Over the limit, the answer is <code>429</code>. Uploads, pastes and the verification routes add <code>Retry-After</code> in seconds; uploads and pastes also send <code>X-RateLimit-Limit</code> and <code>X-RateLimit-Remaining</code>. Wait for the time given instead of retrying at once: an address that keeps running into the upload limit is blocked for a while.</p>
+                        </section>
+
+                        <!-- ============ Errors ============ -->
+                        <section id="api-errors" class="api-section">
+                            <h3>Errors</h3>
+                            <p class="api-lead">Errors use HTTP status codes and a JSON body with a readable <code>error</code>. The upload, paste and <code>/v2</code> routes add <code>"success": false</code>.</p>
+                            <div class="api-code mb-4">
+<pre>{ "success": false, "error": "maxDownloads must be at least 1.", "statusCode": 400 }</pre>
+                            </div>
+                            <div class="api-table-wrap">
+                                <table class="api-table">
+                                    <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+                                    <tbody>
+                                        <tr><td><code>400</code></td><td>The request cannot be carried out: a missing or malformed field, a file that has expired. Read <code>error</code>.</td></tr>
+                                        <tr><td><code>401</code></td><td>Wrong password for a file or paste.</td></tr>
+                                        <tr><td><code>403</code></td><td>Wrong delete token, a signed link that does not verify, or a request sent by another website.</td></tr>
+                                        <tr><td><code>404</code></td><td>No such file or entry. The older <code>/file</code> and <code>/snippet</code> info routes answer <code>200</code> with <code>"available": false</code> instead.</td></tr>
+                                        <tr><td><code>410</code></td><td>Gone for good: deleted after five wrong passwords, a one-time link already used, or a chunked upload that is completed, cancelled or expired.</td></tr>
+                                        <tr><td><code>413</code></td><td>The body is too large: 50 MB for a file or a chunk, 4 MB for everything else.</td></tr>
+                                        <tr><td><code>429</code></td><td>Too many requests, or too many failed attempts.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+
+                        <!-- ============ Tools ============ -->
+                        <section id="api-tools" class="api-section">
+                            <h3>Tools</h3>
+                            <p class="api-lead">Two ready-made clients for the routes above.</p>
+                            <div class="grid sm:grid-cols-2 gap-3">
+                                <div class="rounded-xl bg-white/[0.04] p-5">
+                                    <h4 class="text-sm font-semibold text-white mb-1">ShareX</h4>
+                                    <p class="text-xs text-white/40 mb-4 leading-relaxed">Import a custom uploader for screenshots, files and text. Uploads are kept for 30 days. ShareX sends a file in one request, so files are limited to 50 MB.</p>
+                                    <div class="flex gap-2 mb-3">
+                                        <button data-sharex-tab="files" id="sharex-tab-files" class="sharex-tab active px-3 py-1.5 rounded-full text-xs font-semibold transition-colors">Files</button>
+                                        <button data-sharex-tab="text" id="sharex-tab-text" class="sharex-tab px-3 py-1.5 rounded-full text-xs font-semibold transition-colors">Text</button>
+                                    </div>
+                                    <button data-action="download-sharex" class="w-full btn-secondary px-4 py-2 rounded-full text-xs font-semibold">Download .sxcu</button>
+                                    <p class="text-xs text-white/40 mt-4 leading-relaxed">For other defaults, fetch a config from <code>/v1/sharex-config</code> or <code>/v1/sharex-text-config</code> with <code>?expires=1d</code> or <code>&amp;burnAfterReading=true</code>.</p>
+                                </div>
+                                <div class="rounded-xl bg-white/[0.04] p-5">
+                                    <h4 class="text-sm font-semibold text-white mb-1">Command line</h4>
+                                    <p class="text-xs text-white/40 mb-4 leading-relaxed">A Node script that uploads, downloads and verifies, and can encrypt end-to-end before anything leaves your machine.</p>
+                                    <div class="api-code">
+<pre><span class="api-prompt">$</span> curl -O https://tmp0.cc/api/v1/cli/tmp0.js
+<span class="api-prompt">$</span> curl -O https://tmp0.cc/api/v1/cli/package.json
+<span class="api-prompt">$</span> npm install
+
+<span class="api-prompt">$</span> node tmp0.js upload report.pdf -x 1d
+<span class="api-prompt">$</span> node tmp0.js upload secret.zip -e -p "…"
+<span class="api-prompt">$</span> cat main.py | node tmp0.js paste -t main.py
+<span class="api-prompt">$</span> node tmp0.js verify a1B2c3D4e5F6</pre>
+                                    </div>
+                                    <p class="text-xs text-white/40 mt-4 leading-relaxed">Commands: <code>upload</code>, <code>download</code>, <code>paste</code>, <code>paste-get</code>, <code>info</code>, <code>verify</code>, <code>delete</code>, <code>manifest</code>. Add <code>-j</code> for JSON output and <code>--help</code> for the options of each.</p>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="securityModal" class="page-modal fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" data-modal-backdrop></div>
+        <div class="absolute inset-4 md:inset-8 lg:inset-16 overflow-y-auto modal-scroll">
+            <div class="min-h-full flex items-start justify-center py-8">
+                <div class="glass rounded-2xl p-6 md:p-10 w-full max-w-2xl relative">
+                    <button data-close-modal class="modal-close" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+                    <div class="mb-8">
+                        <h2 class="text-2xl font-semibold tracking-tight mb-1">Security</h2>
+                        <p class="text-sm text-white/40">How your files are protected.</p>
+                    </div>
+
+                    <div class="space-y-7">
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Encryption</h3>
+                            <p class="text-sm text-white/50 leading-relaxed">When you set a password, the file is encrypted in your browser before upload using AES-256-GCM with an Argon2id-derived key. The password is never transmitted, so we cannot read the file or recover it if you lose the password. Files uploaded without a password are still encrypted at rest with AES-256-GCM.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">What we store</h3>
+                            <p class="text-sm text-white/50 leading-relaxed">Only what the service needs: the encrypted file, its size and type, the expiry date and a counter. No IP addresses are kept in plain form — they are hashed with a keyed HMAC for rate limiting and expire within hours.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Deletion</h3>
+                            <p class="text-sm text-white/50 leading-relaxed">Expired files are removed automatically every few minutes. Burn-after-reading destroys a file the moment it has been downloaded once. You can delete anything early with the delete link you receive on upload.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Abuse protection</h3>
+                            <p class="text-sm text-white/50 leading-relaxed">Uploads are checked against a hash blocklist and patterns of known abuse. They are not scanned for malware. Rate limits apply per IP address.</p>
+                        </section>
+                        <section>
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Reporting a vulnerability</h3>
+                            <p class="text-sm text-white/50 leading-relaxed">Send findings to <a href="mailto:security@tmp0.cc" class="modal-link">security@tmp0.cc</a>. Please give us reasonable time to fix an issue before disclosing it. Our policy is also published at <a href="/.well-known/security.txt" class="modal-link">/.well-known/security.txt</a>.</p>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:attr="nonce=${cspNonce}">
+        // ShareX custom uploader configs
+        let currentShareXConfigType = 'files';
+
+        const shareXFileConfig = {
+            "Version": "16.0.0",
+            "Name": "tmp0.cc",
+            "DestinationType": "ImageUploader, TextUploader, FileUploader",
+            "RequestMethod": "POST",
+            "RequestURL": "https://tmp0.cc/api/v2/upload",
+            "Body": "MultipartFormData",
+            "FileFormName": "file",
+            "Arguments": { "expires": "30d" },
+            "URL": "{json:fullUrl}",
+            "ThumbnailURL": "{json:fullUrl}",
+            "DeletionURL": "{json:deleteUrl}"
+        };
+
+        const shareXTextConfig = {
+            "Version": "16.0.0",
+            "Name": "tmp0.cc (Text)",
+            "DestinationType": "TextUploader",
+            "RequestMethod": "POST",
+            "RequestURL": "https://tmp0.cc/api/snippet/create?autoDetect=true&expires=30d",
+            "Body": "Binary",
+            "Headers": { "Content-Type": "text/plain" },
+            "URL": "{json:fullUrl}",
+            "DeletionURL": "{json:deleteUrl}"
+        };
+
+        function setShareXConfigType(type) {
+            currentShareXConfigType = type;
+            document.querySelectorAll('.sharex-tab').forEach(function(tab) {
+                tab.classList.toggle('active', tab.getAttribute('data-sharex-tab') === type);
+            });
+        }
+
+        function downloadShareXConfig() {
+            const isText = currentShareXConfigType === 'text';
+            const config = isText ? shareXTextConfig : shareXFileConfig;
+            const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = isText ? 'tmp0.cc-text.sxcu' : 'tmp0.cc.sxcu';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+
+</div>
+
+<!-- Modal script (include after the modals fragment) -->
+<script th:fragment="modalScript" src="/js/modals.js?v=13" th:attr="nonce=${cspNonce}" defer></script>
+
+</html>

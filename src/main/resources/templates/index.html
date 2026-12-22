@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>tmp0.cc — Temporary file sharing</title>
+    <meta name="description" content="Share files and text that delete themselves. Optional end-to-end encryption, no account needed.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://tmp0.cc/">
+    <!-- Open Graph -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="tmp0.cc">
+    <meta property="og:url" content="https://tmp0.cc/">
+    <meta property="og:title" content="tmp0.cc — Temporary file sharing">
+    <meta property="og:description" content="Share files and text that delete themselves. Optional end-to-end encryption, no account needed.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="tmp0.cc — Temporary file sharing">
+    <meta name="twitter:description" content="Share files and text that delete themselves. Optional end-to-end encryption, no account needed.">
+
+
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/solid.min.css">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/fontawesome.min.css">
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <script src="/vendor/jszip/3.10.2/jszip.min.js" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/vendor/argon2-browser/1.18.0/argon2-bundled.min.js" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/vendor/qr-code-styling/1.9.2/qr-code-styling.js" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/crypto.js?v=2" th:attr="nonce=${cspNonce}" defer></script>
+    <style th:attr="nonce=${cspNonce}">
+        /* The newest blog post, pinned under the buttons */
+        .home-pin {
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            width: fit-content;
+            max-width: 100%;
+            margin: 3rem auto 0;
+            padding: 0.3125rem 0.875rem 0.3125rem 0.3125rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 9999px;
+            background-color: rgba(255, 255, 255, 0.03);
+            font-size: 0.8125rem;
+            line-height: 1.25rem;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .home-pin:hover {
+            background-color: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.14);
+        }
+        .home-pin-label {
+            flex-shrink: 0;
+            padding: 0.125rem 0.5rem;
+            border-radius: 9999px;
+            background-color: rgba(255, 255, 255, 0.1);
+            font-size: 0.6875rem;
+            font-weight: 600;
+            color: #ffffff;
+        }
+        .home-pin-title {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: rgba(255, 255, 255, 0.75);
+        }
+        .home-pin:hover .home-pin-title { color: #ffffff; }
+        .home-pin-arrow {
+            flex-shrink: 0;
+            width: 0.875rem;
+            height: 0.875rem;
+            color: rgba(255, 255, 255, 0.4);
+            transition: transform 0.15s ease;
+        }
+        .home-pin:hover .home-pin-arrow { transform: translateX(2px); }
+    </style>
+    <!-- Last in head so utilities win over the rules above, as they did when the Tailwind
+         script injected its styles at runtime. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+
+    <div id="dropZone" class="fixed inset-0 z-40 hidden">
+        <div class="absolute inset-0 bg-black/95 backdrop-blur-sm"></div>
+        <div class="absolute inset-0 flex items-center justify-center">
+            <div class="text-center fade-in">
+                <i class="fa-solid fa-arrow-down text-3xl mb-5"></i>
+                <p class="text-lg font-semibold">Drop files here</p>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex-1 flex flex-col justify-center items-center text-center px-6 py-20 relative z-10">
+        <div class="w-16 h-16 mb-8" th:insert="~{fragments/modals :: mark}"></div>
+        <h1 class="text-3xl font-semibold leading-tight tracking-tight mb-6">
+            Share a file.<br>It disappears.
+        </h1>
+
+        <!-- Upload refused by the hash blocklist. Stays until dismissed: the usual toast is gone before anyone could read a hash. -->
+        <div id="uploadBlocked" class="hidden w-full max-w-md mb-8 text-left fade-in" role="alert">
+            <div class="glass rounded-2xl p-6 relative">
+                <button id="uploadBlockedDismiss" class="modal-close" title="Dismiss" aria-label="Dismiss">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+                </button>
+                <p class="text-sm font-semibold text-red-400 mb-4 beside-close">Upload cancelled: this file is blocked</p>
+                <dl class="space-y-3 text-xs">
+                    <div>
+                        <dt class="text-white/40 mb-1">SHA-256</dt>
+                        <dd id="uploadBlockedHash" class="font-mono text-white/70 break-all"></dd>
+                    </div>
+                    <div>
+                        <dt class="text-white/40 mb-1">Blocked on</dt>
+                        <dd id="uploadBlockedDate" class="text-white/70"></dd>
+                    </div>
+                    <div>
+                        <dt class="text-white/40 mb-1">Reason</dt>
+                        <dd id="uploadBlockedReason" class="text-white/70 break-words"></dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+
+        <!-- Files can also be dropped anywhere on the page, and text pasted with Ctrl+V -->
+        <!-- Full width, so a long pinned title gets cut off instead of widening the page -->
+        <div class="upload-section w-full">
+            <div class="flex flex-wrap justify-center gap-2">
+                <a href="/paste" class="btn-secondary px-6 py-3 text-sm font-semibold rounded-full">Paste text</a>
+                <a href="/transfer" class="btn-secondary px-6 py-3 text-sm font-semibold rounded-full">Direct transfer</a>
+                <button id="uploadBtn" class="btn-primary px-6 py-3 text-sm font-semibold text-black rounded-full">Upload files</button>
+                <input type="file" id="fileInput" multiple hidden>
+            </div>
+            <!-- Newest published post. Inside upload-section so it steps aside while a file is being shared. -->
+            <a th:if="${latestPost != null}" th:href="@{/blog/{slug}(slug=${latestPost.slug})}" class="home-pin">
+                <span class="home-pin-label" th:text="${latestPostIsNew} ? 'New' : 'Blog'">New</span>
+                <span class="home-pin-title" th:text="${latestPost.title}">A calmer tmp0</span>
+                <svg class="home-pin-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 8h10M9 4l4 4-4 4"/>
+                </svg>
+            </a>
+        </div>
+
+        <div id="uploadOptions" class="hidden w-full max-w-md fade-in">
+            <div class="glass rounded-2xl p-6">
+                <div class="mb-5 pb-5 border-b border-white/5">
+                    <div id="fileListSingle">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center flex-shrink-0">
+                                <i id="fileTypeIcon" class="fa-solid fa-file text-lg opacity-40"></i>
+                            </div>
+                            <div class="text-left min-w-0">
+                                <p id="selectedFileName" class="text-sm font-medium truncate"></p>
+                                <p id="selectedFileSize" class="text-xs text-white/40 mt-1"></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="fileListMultiple" class="hidden">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid fa-file-zipper text-lg opacity-40"></i>
+                            </div>
+                            <div class="text-left min-w-0">
+                                <p class="text-sm font-medium"><span id="fileCount"></span> files selected</p>
+                                <p class="text-xs text-white/40 mt-1">Total: <span id="totalSize"></span></p>
+                            </div>
+                        </div>
+                        <div id="fileList" class="mt-3 max-h-20 overflow-y-auto text-xs text-white/50 space-y-1 pl-16"></div>
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label for="password" class="flex items-center justify-between text-xs text-white/40 mb-2 text-left">
+                            <span>Password <span class="text-white/25">(encrypts before upload)</span></span>
+                            <span class="flex items-center gap-2">
+                                <span id="entropyDisplay" class="text-[10px] text-white/30 hidden"></span>
+                                <span id="strengthIndicator" class="strength-dot hidden"></span>
+                            </span>
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="password" id="password" placeholder="Optional, but recommended"
+                                class="input-modern flex-1 min-w-0 px-4 py-3 text-sm rounded-xl text-white">
+                            <button type="button" id="generatePasswordBtn" class="px-3 py-3 text-xs text-white/50 hover:text-white/80 bg-white/5 hover:bg-white/10 rounded-xl transition-all" title="Generate a strong password">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            </button>
+                            <button type="button" id="togglePasswordBtn" class="px-3 py-3 text-xs text-white/50 hover:text-white/80 bg-white/5 hover:bg-white/10 rounded-xl transition-all" title="Show or hide password">
+                                <i class="fa-solid fa-eye" id="togglePasswordIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="maxDownloads" class="block text-xs text-white/40 mb-2 text-left">Download limit</label>
+                            <input type="number" id="maxDownloads" min="1" placeholder="Unlimited"
+                                class="input-modern w-full px-4 py-3 text-sm rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label for="storageTime" class="block text-xs text-white/40 mb-2 text-left">Expires after</label>
+                            <select id="storageTime"
+                                class="input-modern w-full px-4 py-3 text-sm rounded-xl text-white cursor-pointer">
+                                <option value="1h">1 Hour</option>
+                                <option value="6h">6 Hours</option>
+                                <option value="12h">12 Hours</option>
+                                <option value="1d">1 Day</option>
+                                <option value="7d" selected>7 Days</option>
+                                <option value="30d">30 Days</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="note" class="block text-xs text-white/40 mb-2 text-left">Note</label>
+                        <textarea id="note" placeholder="Optional message for the recipient" rows="2"
+                            class="input-modern w-full px-4 py-3 text-sm rounded-xl text-white resize-none"></textarea>
+                    </div>
+                    <div class="space-y-3 pt-1">
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <span class="relative inline-flex items-center">
+                                <input type="checkbox" id="burnAfterReading" class="sr-only peer">
+                                <span class="w-9 h-5 bg-white/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white/60 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-white/40"></span>
+                            </span>
+                            <span class="text-xs text-white/60 text-left">Delete after the first download</span>
+                        </label>
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <span class="relative inline-flex items-center">
+                                <input type="checkbox" id="zeroKnowledgeMode" class="sr-only peer">
+                                <span class="w-9 h-5 bg-white/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white/60 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-white/40"></span>
+                            </span>
+                            <span class="text-xs text-white/60 text-left">Skip all server-side processing <span class="text-white/25">(needs a password)</span></span>
+                        </label>
+                    </div>
+                </div>
+                <!-- Why the last attempt did not go through. The file and the settings above stay as they were. -->
+                <p id="uploadError" class="hidden mt-4 text-xs text-red-400 bg-red-500/10 rounded-lg py-2 px-3 text-left break-words" role="alert"></p>
+                <div class="flex gap-3 mt-6">
+                    <button id="cancelBtn" class="flex-1 btn-secondary px-4 py-3 text-sm font-semibold rounded-full">
+                        Cancel
+                    </button>
+                    <button id="confirmUploadBtn" class="flex-[2] btn-primary px-4 py-3 text-sm font-semibold text-black rounded-full">
+                        Upload
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="uploadProgress" class="hidden w-full max-w-sm fade-in">
+            <div class="glass rounded-2xl p-6">
+                <p id="progressStatus" class="text-sm text-white/60 mb-4 break-words" role="status">Preparing...</p>
+                <div class="h-1 bg-white/5 rounded-full overflow-hidden">
+                    <div id="progressFill" class="h-full bg-white rounded-full transition-all duration-300 w-initial"></div>
+                </div>
+                <div class="flex justify-between items-center mt-3">
+                    <p id="progressText" class="text-xs text-white/30">0%</p>
+                    <p id="progressSpeed" class="text-xs text-white/30"></p>
+                </div>
+                <p id="progressEta" class="text-xs text-white/20 text-center mt-1"></p>
+                <!-- "Try again" appears when the connection gave out: it continues with the chunks still missing -->
+                <div class="flex gap-3 mt-6">
+                    <button id="cancelUploadBtn" class="flex-1 btn-secondary px-4 py-3 text-sm font-semibold rounded-full">
+                        Cancel
+                    </button>
+                    <button id="retryUploadBtn" class="hidden flex-[2] btn-primary px-4 py-3 text-sm font-semibold text-black rounded-full">
+                        Try again
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="uploadResult" class="hidden w-full max-w-md fade-in">
+            <div class="glass rounded-2xl p-6">
+                <p class="text-lg font-semibold tracking-tight mb-1">Ready to share</p>
+                <p class="text-xs text-white/40 mb-5">Anyone with this link can download the file.</p>
+                <div class="flex gap-2 mb-5">
+                    <input type="text" id="downloadLink" readonly
+                        class="input-modern flex-1 min-w-0 px-4 py-3 text-sm rounded-xl text-white font-mono">
+                    <button id="copyLinkBtn" class="btn-primary px-5 py-3 text-black rounded-full" title="Copy link">
+                        <i class="fa-solid fa-copy"></i>
+                    </button>
+                    <input type="hidden" id="deleteLink">
+                    <button id="copyDeleteBtn" class="hidden px-4 py-3 text-white/30 hover:text-red-400 bg-white/5 hover:bg-red-500/10 rounded-full transition-all" title="Copy delete link">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+                <div class="flex flex-col items-center mb-5">
+                    <div id="qrCode" class="rounded-2xl overflow-hidden bg-white/[0.04] p-3 border border-white/10"></div>
+                </div>
+                <div id="uploadShaRow" class="hidden mb-5 text-left">
+                    <p id="uploadShaLabel" class="text-xs text-white/40 mb-1">SHA-256</p>
+                    <code id="uploadSha" class="block text-[11px] font-mono text-white/50 break-all"></code>
+                </div>
+                <button id="uploadAnotherBtn" class="w-full btn-secondary px-4 py-3 text-sm font-semibold rounded-full">
+                    Share something else
+                </button>
+            </div>
+        </div>
+
+        <!-- Upload without a password -->
+        <div id="noEncryptionWarningModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" id="noEncryptionWarningCancel"></div>
+            <div class="glass rounded-2xl p-6 w-full max-w-sm relative z-10 fade-in">
+                <h3 class="text-lg font-semibold tracking-tight mb-2">Upload without a password?</h3>
+                <p class="text-sm text-white/50 leading-relaxed mb-6">
+                    The file stays encrypted on our servers, but we would be able to read it. With a password, only you and the recipient can.
+                </p>
+                <div class="space-y-3">
+                    <button id="noEncryptionAddPassword" class="w-full btn-primary px-4 py-3 rounded-full text-black text-sm font-semibold">
+                        Add a password
+                    </button>
+                    <button id="noEncryptionProceed" class="w-full btn-secondary px-4 py-3 rounded-full text-sm font-semibold">
+                        Upload anyway
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Text file: upload or paste -->
+        <div id="snippetChoiceModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" id="snippetChoiceCancel"></div>
+            <div class="glass rounded-2xl p-6 w-full max-w-sm relative z-10 fade-in">
+                <h3 class="text-lg font-semibold tracking-tight mb-2">That looks like text</h3>
+                <p class="text-sm text-white/50 mb-6">
+                    <span id="snippetChoiceFileName">file.txt</span> &middot; <span id="snippetChoiceFileSize">0 KB</span>
+                </p>
+                <div class="space-y-3">
+                    <button id="choiceUploadAsSnippet" class="w-full btn-primary px-4 py-3 rounded-full text-black text-sm font-semibold">
+                        Open in the paste editor
+                    </button>
+                    <button id="choiceUploadAsFile" class="w-full btn-secondary px-4 py-3 rounded-full text-sm font-semibold">
+                        Upload as a file
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/modals :: footer}"></footer>
+
+    <div th:replace="~{fragments/modals :: modals}"></div>
+    <script th:replace="~{fragments/modals :: modalScript}" th:attr="nonce=${cspNonce}"></script>
+
+    <script src="/js/upload.js?v=22" th:attr="nonce=${cspNonce}" defer></script>
+</body>
+</html>

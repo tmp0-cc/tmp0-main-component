@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Verify - tmp0.cc</title>
+    <meta name="description" content="Verify file security, integrity, and transparency log entries on tmp0.cc.">
+    <meta name="robots" content="index, follow">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/solid.min.css">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/fontawesome.min.css">
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <style th:attr="nonce=${cspNonce}">
+.drop-zone {
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+            transition: all 0.2s ease;
+        }
+        .drop-zone.drag-over {
+            border-color: rgba(16, 185, 129, 0.4);
+            background: rgba(16, 185, 129, 0.05);
+        }
+    </style>
+    <!-- Last in head so utilities win over the rules above, as they did when the Tailwind
+         script injected its styles at runtime. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+    <main class="flex-1 flex flex-col items-center px-6 pt-10 pb-16 relative z-10">
+        <a href="/" class="home-link mb-10" aria-label="tmp0.cc start page" th:insert="~{fragments/modals :: mark}"></a>
+        <div class="w-full max-w-2xl fade-in">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-semibold leading-tight tracking-tight mb-3">Verify a file</h1>
+                <p class="text-sm text-white/40">Check a file's security details, its integrity and the transparency log.</p>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="flex gap-1 mb-6 p-1 rounded-full bg-white/5">
+                <button id="tabFileLookup" class="verify-tab flex-1 px-4 py-2.5 rounded-full text-xs font-semibold transition-colors bg-white/10 text-white" data-tab="fileLookup">
+                    File lookup
+                </button>
+                <button id="tabIntegrity" class="verify-tab flex-1 px-4 py-2.5 rounded-full text-xs font-semibold transition-colors text-white/50 hover:text-white/70" data-tab="integrity">
+                    Hash check
+                </button>
+                <button id="tabLog" class="verify-tab flex-1 px-4 py-2.5 rounded-full text-xs font-semibold transition-colors text-white/50 hover:text-white/70" data-tab="log">
+                    Transparency log
+                </button>
+            </div>
+
+            <!-- Tab: File Lookup -->
+            <div id="panelFileLookup" class="verify-panel">
+                <div class="glass rounded-2xl p-6">
+                    <h2 class="text-base font-semibold tracking-tight mb-2">File Security Lookup</h2>
+                    <p class="text-xs text-white/40 mb-4">Enter a file ID to view its security details, encryption info, and transparency log status.</p>
+                    <div class="flex gap-2 mb-4">
+                        <input type="text" id="lookupFileId" placeholder="Enter file ID (e.g. a1b2c3d4e5f6)" maxlength="12"
+                               class="input-modern flex-1 min-w-0 px-4 py-3 text-sm rounded-xl text-white font-mono">
+                        <button id="lookupBtn" class="btn-primary px-6 py-3 text-black rounded-full text-sm font-semibold">
+                            Verify
+                        </button>
+                    </div>
+                    <div id="lookupResult" class="hidden">
+                        <div id="lookupLoading" class="hidden text-center py-6">
+                            <i class="fa-solid fa-spinner fa-spin text-white/30 text-lg"></i>
+                            <p class="text-xs text-white/30 mt-2">Looking up file...</p>
+                        </div>
+                        <div id="lookupData" class="hidden space-y-4">
+                            <!-- Crypto Badge -->
+                            <div class="p-4 rounded-xl bg-white/[0.04]">
+                                <div class="flex items-center gap-2 mb-3">
+                                    <span class="text-xs font-medium text-white/70">Crypto Badge</span>
+                                </div>
+                                <div id="lookupBadge" class="space-y-2 text-xs"></div>
+                            </div>
+                            <!-- Transparency Verification -->
+                            <div class="p-4 rounded-xl bg-white/[0.04]">
+                                <div class="flex items-center gap-2 mb-3">
+                                    <span class="text-xs font-medium text-white/70">Transparency Log</span>
+                                </div>
+                                <div id="lookupLog" class="space-y-2 text-xs"></div>
+                            </div>
+                        </div>
+                        <div id="lookupError" class="hidden text-center py-6">
+                            <i class="fa-solid fa-circle-xmark text-red-400/50 text-lg"></i>
+                            <p id="lookupErrorMsg" class="text-xs text-white/40 mt-2">File not found</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Hash Verify -->
+            <div id="panelIntegrity" class="verify-panel hidden">
+                <div class="glass rounded-2xl p-6">
+                    <h2 class="text-base font-semibold tracking-tight mb-2">File Integrity Verification</h2>
+                    <p class="text-xs text-white/40 mb-4">Drop a downloaded file here to compute its SHA-256 hash. Compare it with the hash shown on the download page to verify integrity.</p>
+                    <div id="dropZone" class="drop-zone rounded-xl p-8 text-center cursor-pointer">
+                        <i class="fa-solid fa-file-arrow-up text-2xl text-white/20 mb-3"></i>
+                        <p class="text-xs text-white/40">Drop a file here or click to select</p>
+                        <input type="file" id="hashFileInput" class="hidden">
+                    </div>
+                    <div id="hashResult" class="hidden mt-4">
+                        <div id="hashComputing" class="hidden text-center py-4">
+                            <i class="fa-solid fa-spinner fa-spin text-white/30"></i>
+                            <p class="text-xs text-white/30 mt-2">Computing SHA-256...</p>
+                        </div>
+                        <div id="hashDone" class="hidden p-4 rounded-xl bg-white/[0.02] border border-white/10">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[11px] text-white/40">File</span>
+                                <span id="hashFileName" class="text-[11px] text-white/60 truncate max-w-[300px]"></span>
+                            </div>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-[11px] text-white/40">Size</span>
+                                <span id="hashFileSize" class="text-[11px] text-white/60"></span>
+                            </div>
+                            <div class="mb-3">
+                                <span class="text-[11px] text-white/40">SHA-256</span>
+                                <div class="mt-1 p-2 rounded-lg bg-black/30 border border-white/10 font-mono text-[11px] text-white/80 break-all cursor-pointer" id="computedHash" title="Click to copy"></div>
+                            </div>
+                            <div>
+                                <p class="text-[11px] text-white/40 mb-2">Compare with expected hash:</p>
+                                <div class="flex gap-2">
+                                    <input type="text" id="expectedHash" placeholder="Paste expected SHA-256 hash here"
+                                           class="input-modern flex-1 min-w-0 px-3 py-2 text-[11px] rounded-lg text-white font-mono">
+                                    <button id="compareBtn" class="btn-secondary px-4 py-2 rounded-full text-[11px] font-semibold">
+                                        Compare
+                                    </button>
+                                </div>
+                                <div id="compareResult" class="hidden mt-2 p-2 rounded-lg text-[11px]"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Transparency Log -->
+            <div id="panelLog" class="verify-panel hidden">
+                <div class="glass rounded-2xl p-6">
+                    <h2 class="text-base font-semibold tracking-tight mb-2">Transparency Log</h2>
+                    <p class="text-xs text-white/40 mb-4">Public, append-only audit log using Merkle tree verification. Only cryptographic hashes are logged — no file content or personal data.</p>
+
+                    <!-- Signed Tree Head -->
+                    <div class="p-4 rounded-xl bg-white/[0.04] mb-4">
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="text-xs font-medium text-white/70">Signed Tree Head (STH)</span>
+                        </div>
+                        <div id="sthLoading" class="text-center py-3">
+                            <i class="fa-solid fa-spinner fa-spin text-white/30 text-sm"></i>
+                        </div>
+                        <div id="sthData" class="hidden space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] text-white/40">Tree Size</span>
+                                <span id="sthTreeSize" class="text-[11px] font-mono text-white/60"></span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] text-white/40">Timestamp</span>
+                                <span id="sthTimestamp" class="text-[11px] font-mono text-white/60"></span>
+                            </div>
+                            <div>
+                                <span class="text-[11px] text-white/40">Merkle Root</span>
+                                <div id="sthMerkle" class="mt-1 p-2 rounded-lg bg-black/30 border border-white/10 font-mono text-[10px] text-white/60 break-all"></div>
+                            </div>
+                            <div>
+                                <span class="text-[11px] text-white/40">Signature</span>
+                                <div id="sthSignature" class="mt-1 p-2 rounded-lg bg-black/30 border border-white/10 font-mono text-[10px] text-white/40 break-all"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Log Entries -->
+                    <div class="p-4 rounded-xl bg-white/[0.04]">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-medium text-white/70">Recent Entries</span>
+                            </div>
+                            <button id="refreshLogBtn" class="text-[10px] text-white/30 hover:text-white/50 transition-colors">
+                                Refresh
+                            </button>
+                        </div>
+                        <div id="logLoading" class="text-center py-4">
+                            <i class="fa-solid fa-spinner fa-spin text-white/30 text-sm"></i>
+                        </div>
+                        <div id="logEntries" class="hidden space-y-1.5 max-h-[400px] overflow-y-auto"></div>
+                        <div id="logEmpty" class="hidden text-center py-4">
+                            <p class="text-xs text-white/30">No log entries yet</p>
+                        </div>
+                    </div>
+
+                    <!-- Stats -->
+                    <div id="logStats" class="hidden mt-4 p-4 rounded-xl bg-white/[0.02] border border-white/10">
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="text-xs font-medium text-white/70">Statistics</span>
+                        </div>
+                        <div id="logStatsData" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <footer th:replace="~{fragments/modals :: footer}"></footer>
+    <div th:replace="~{fragments/modals :: modals}"></div>
+    <script th:replace="~{fragments/modals :: modalScript}" th:attr="nonce=${cspNonce}"></script>
+    <script th:attr="nonce=${cspNonce}">
+    (function() {
+        // ==================== Tab Switching ====================
+        const tabs = document.querySelectorAll('.verify-tab');
+        const panels = document.querySelectorAll('.verify-panel');
+        tabs.forEach(function(tab) {
+            tab.addEventListener('click', function() {
+                const target = tab.dataset.tab;
+                tabs.forEach(function(t) {
+                    t.classList.remove('bg-white/10', 'text-white');
+                    t.classList.add('text-white/50', 'hover:text-white/70');
+                });
+                tab.classList.add('bg-white/10', 'text-white');
+                tab.classList.remove('text-white/50', 'hover:text-white/70');
+                panels.forEach(function(p) { p.classList.add('hidden'); });
+                document.getElementById('panel' + target.charAt(0).toUpperCase() + target.slice(1)).classList.remove('hidden');
+                // Lazy load transparency log
+                if (target === 'log' && !logLoaded) {
+                    logLoaded = true;
+                    loadTransparencyLog();
+                }
+            });
+        });
+
+        // ==================== File Lookup ====================
+        var lookupBtn = document.getElementById('lookupBtn');
+        var lookupInput = document.getElementById('lookupFileId');
+
+        lookupBtn.addEventListener('click', doLookup);
+        lookupInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') doLookup();
+        });
+
+        // Pre-fill from URL hash (e.g. /verify#a1b2c3d4e5f6)
+        if (window.location.hash && window.location.hash.length > 1) {
+            var hashFileId = window.location.hash.substring(1);
+            if (/^[a-zA-Z0-9]{12}$/.test(hashFileId)) {
+                lookupInput.value = hashFileId;
+                setTimeout(doLookup, 100);
+            }
+        }
+
+        async function doLookup() {
+            var fid = lookupInput.value.trim();
+            if (!fid || !/^[a-zA-Z0-9]{12}$/.test(fid)) {
+                lookupInput.classList.add('border-red-500/30');
+                setTimeout(function() { lookupInput.classList.remove('border-red-500/30'); }, 1500);
+                return;
+            }
+
+            var result = document.getElementById('lookupResult');
+            var loading = document.getElementById('lookupLoading');
+            var data = document.getElementById('lookupData');
+            var error = document.getElementById('lookupError');
+
+            result.classList.remove('hidden');
+            loading.classList.remove('hidden');
+            data.classList.add('hidden');
+            error.classList.add('hidden');
+
+            try {
+                var responses = await Promise.all([
+                    fetch('/api/v1/crypto/manifest/' + fid),
+                    fetch('/api/v1/transparency/verify/' + fid)
+                ]);
+
+                var badgeRes = responses[0];
+                var logRes = responses[1];
+
+                if (!badgeRes.ok) {
+                    throw new Error('File not found or unavailable');
+                }
+
+                var badge = await badgeRes.json();
+                var logData = logRes.ok ? await logRes.json() : null;
+
+                // Render crypto badge
+                var badgeEl = document.getElementById('lookupBadge');
+                badgeEl.innerHTML = renderBadgeRows(badge);
+
+                // Render transparency log
+                var logEl = document.getElementById('lookupLog');
+                if (logData && logData.valid) {
+                    logEl.innerHTML =
+                        '<div class="flex items-center gap-1.5 mb-2"><i class="fa-solid fa-circle-check text-emerald-400"></i><span class="text-emerald-400 font-medium">Verified in transparency log</span></div>' +
+                        renderRow('Log ID', logData.logId || '-') +
+                        renderRow('Merkle Root', truncHash(logData.merkleRoot)) +
+                        renderRow('Timestamp', logData.timestamp || '-') +
+                        renderRow('Signature', truncHash(logData.signature));
+                } else {
+                    logEl.innerHTML = '<div class="flex items-center gap-1.5"><i class="fa-solid fa-circle-minus text-white/30"></i><span class="text-white/40">No transparency log entry found</span></div>';
+                }
+
+                loading.classList.add('hidden');
+                data.classList.remove('hidden');
+            } catch (e) {
+                loading.classList.add('hidden');
+                document.getElementById('lookupErrorMsg').textContent = e.message || 'Lookup failed';
+                error.classList.remove('hidden');
+            }
+        }
+
+        function renderBadgeRows(b) {
+            var encType, encClass;
+            if (b.clientEncrypted) {
+                encType = 'End-to-End (E2EE)';
+                encClass = 'text-white';
+            } else if (b.passwordProtected) {
+                encType = 'Server-Encrypted';
+                encClass = 'text-white/70';
+            } else {
+                encType = 'At-Rest Only';
+                encClass = 'text-white/50';
+            }
+
+            var rows = renderRow('Encryption', '<span class="' + encClass + ' font-medium">' + encType + '</span>');
+            rows += renderRow('Algorithm', '<span class="text-white/70 font-mono">' + (b.encryptionAlgorithm || 'AES-256-GCM') + '</span>');
+            if (b.clientEncrypted && b.keyDerivation) {
+                rows += renderRow('Key Derivation', '<span class="text-white/70 font-mono">' + b.keyDerivation + '</span>');
+            }
+            if (b.fileHash) {
+                rows += renderRow('SHA-256', '<span class="font-mono text-white/50" title="' + escHtml(b.fileHash) + '">' + truncHash(b.fileHash) + '</span>');
+            }
+            var scanStatus = b.scanStatus || 'UNKNOWN';
+            var scanClass = scanStatus === 'CLEAN' ? 'text-emerald-400' : (scanStatus === 'INFECTED' ? 'text-red-400' : 'text-white/40');
+            var scanLabel = scanStatus === 'SKIPPED' && b.clientEncrypted ? 'Skipped (E2EE)' : scanStatus;
+            rows += renderRow('Virus Scan', '<span class="' + scanClass + ' font-medium">' + escHtml(scanLabel) + '</span>');
+
+            if (b.fileSize) {
+                rows += renderRow('File Size', formatSize(b.fileSize));
+            }
+            if (b.uploadedAt) {
+                rows += renderRow('Uploaded', b.uploadedAt);
+            }
+            if (b.expiresAt) {
+                rows += renderRow('Expires', b.expiresAt);
+            }
+            return rows;
+        }
+
+        function renderRow(label, value) {
+            return '<div class="flex items-center justify-between"><span class="text-white/40">' + escHtml(label) + '</span><span class="text-white/60">' + value + '</span></div>';
+        }
+
+        function truncHash(h) {
+            if (!h) return '-';
+            return h.length > 20 ? h.substring(0, 10) + '...' + h.substring(h.length - 10) : h;
+        }
+
+        function escHtml(s) {
+            if (!s) return '';
+            var d = document.createElement('div');
+            d.textContent = s;
+            return d.innerHTML;
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MB';
+            return (bytes / 1073741824).toFixed(2) + ' GB';
+        }
+
+        // ==================== Hash Verification ====================
+        var dropZone = document.getElementById('dropZone');
+        var hashFileInput = document.getElementById('hashFileInput');
+
+        dropZone.addEventListener('click', function() { hashFileInput.click(); });
+        dropZone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+        dropZone.addEventListener('dragleave', function() {
+            dropZone.classList.remove('drag-over');
+        });
+        dropZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length > 0) computeFileHash(e.dataTransfer.files[0]);
+        });
+        hashFileInput.addEventListener('change', function() {
+            if (hashFileInput.files.length > 0) computeFileHash(hashFileInput.files[0]);
+        });
+
+        async function computeFileHash(file) {
+            var result = document.getElementById('hashResult');
+            var computing = document.getElementById('hashComputing');
+            var done = document.getElementById('hashDone');
+
+            result.classList.remove('hidden');
+            computing.classList.remove('hidden');
+            done.classList.add('hidden');
+
+            try {
+                var buffer = await file.arrayBuffer();
+                var hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+                var hashArray = Array.from(new Uint8Array(hashBuffer));
+                var hash = hashArray.map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+
+                document.getElementById('hashFileName').textContent = file.name;
+                document.getElementById('hashFileSize').textContent = formatSize(file.size);
+                document.getElementById('computedHash').textContent = hash;
+
+                computing.classList.add('hidden');
+                done.classList.remove('hidden');
+            } catch (e) {
+                computing.classList.add('hidden');
+                done.classList.remove('hidden');
+                document.getElementById('computedHash').textContent = 'Error computing hash';
+            }
+        }
+
+        // Copy hash on click
+        document.getElementById('computedHash').addEventListener('click', function() {
+            var hash = this.textContent;
+            if (hash && hash !== 'Error computing hash') {
+                navigator.clipboard.writeText(hash).then(function() {
+                    var el = document.getElementById('computedHash');
+                    var orig = el.textContent;
+                    el.textContent = 'Copied!';
+                    setTimeout(function() { el.textContent = orig; }, 1500);
+                });
+            }
+        });
+
+        // Compare hashes
+        document.getElementById('compareBtn').addEventListener('click', compareHashes);
+        document.getElementById('expectedHash').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') compareHashes();
+        });
+
+        function compareHashes() {
+            var computed = document.getElementById('computedHash').textContent.toLowerCase().trim();
+            var expected = document.getElementById('expectedHash').value.toLowerCase().trim();
+            var resultEl = document.getElementById('compareResult');
+
+            if (!expected) return;
+
+            resultEl.classList.remove('hidden');
+            if (computed === expected) {
+                resultEl.className = 'mt-2 p-2 rounded-lg text-[11px] bg-emerald-500/10 border border-emerald-500/20 text-emerald-400';
+                resultEl.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i>Hashes match — file integrity verified';
+            } else {
+                resultEl.className = 'mt-2 p-2 rounded-lg text-[11px] bg-red-500/10 border border-red-500/20 text-red-400';
+                resultEl.innerHTML = '<i class="fa-solid fa-circle-xmark mr-1"></i>Hashes do not match — file may be corrupted or modified';
+            }
+        }
+
+        // ==================== Transparency Log ====================
+        var logLoaded = false;
+
+        document.getElementById('refreshLogBtn').addEventListener('click', loadTransparencyLog);
+
+        async function loadTransparencyLog() {
+            var sthLoading = document.getElementById('sthLoading');
+            var sthData = document.getElementById('sthData');
+            var logLoading = document.getElementById('logLoading');
+            var logEntries = document.getElementById('logEntries');
+            var logEmpty = document.getElementById('logEmpty');
+            var logStats = document.getElementById('logStats');
+
+            sthLoading.classList.remove('hidden');
+            sthData.classList.add('hidden');
+            logLoading.classList.remove('hidden');
+            logEntries.classList.add('hidden');
+            logEmpty.classList.add('hidden');
+
+            try {
+                var responses = await Promise.all([
+                    fetch('/api/v1/transparency/sth'),
+                    fetch('/api/v1/transparency/public-log?limit=25'),
+                    fetch('/api/v1/transparency/stats')
+                ]);
+
+                // STH
+                if (responses[0].ok) {
+                    var sth = await responses[0].json();
+                    document.getElementById('sthTreeSize').textContent = sth.treeSize.toLocaleString();
+                    document.getElementById('sthTimestamp').textContent = sth.timestampFormatted || new Date(sth.timestamp).toISOString();
+                    document.getElementById('sthMerkle').textContent = sth.merkleRoot || '-';
+                    document.getElementById('sthSignature').textContent = sth.signature || '-';
+                    sthLoading.classList.add('hidden');
+                    sthData.classList.remove('hidden');
+                }
+
+                // Public log
+                if (responses[1].ok) {
+                    var logData = await responses[1].json();
+                    logLoading.classList.add('hidden');
+
+                    if (logData.entries && logData.entries.length > 0) {
+                        var html = '';
+                        logData.entries.forEach(function(entry) {
+                            var opColor = entry.operationType === 'UPLOAD' ? 'text-emerald-400' :
+                                         (entry.operationType === 'DOWNLOAD' ? 'text-blue-400' :
+                                         (entry.operationType === 'DELETE' ? 'text-red-400' : 'text-white/40'));
+                            html += '<div class="flex items-center gap-3 p-2.5 rounded-lg bg-white/[0.01] hover:bg-white/[0.03] transition-colors">' +
+                                '<span class="text-[10px] font-mono ' + opColor + ' w-16 flex-shrink-0">' + escHtml(entry.operationType) + '</span>' +
+                                '<span class="text-[10px] font-mono text-white/40 truncate flex-1">' + escHtml(entry.contentHash || entry.entryHash || '-') + '</span>' +
+                                '<span class="text-[10px] text-white/30 flex-shrink-0">' + formatTimestamp(entry.timestamp) + '</span>' +
+                                '</div>';
+                        });
+                        logEntries.innerHTML = html;
+                        logEntries.classList.remove('hidden');
+                    } else {
+                        logEmpty.classList.remove('hidden');
+                    }
+                }
+
+                // Stats
+                if (responses[2].ok) {
+                    var stats = await responses[2].json();
+                    var statsHtml = '';
+                    var ops = stats.operations || {};
+                    var statItems = [
+                        { label: 'Uploads', value: ops.UPLOAD || 0, color: 'emerald' },
+                        { label: 'Downloads', value: ops.DOWNLOAD || 0, color: 'blue' },
+                        { label: 'Deletes', value: ops.DELETE || 0, color: 'red' },
+                        { label: 'Total', value: stats.total || 0, color: 'white' }
+                    ];
+                    statItems.forEach(function(item) {
+                        var textColor = item.color === 'white' ? 'text-white/70' : 'text-' + item.color + '-400';
+                        statsHtml += '<div class="text-center p-2 rounded-lg bg-white/[0.01]">' +
+                            '<div class="text-lg font-semibold ' + textColor + '">' + (item.value || 0).toLocaleString() + '</div>' +
+                            '<div class="text-[10px] text-white/30">' + item.label + '</div></div>';
+                    });
+                    document.getElementById('logStatsData').innerHTML = statsHtml;
+                    logStats.classList.remove('hidden');
+                }
+            } catch (e) {
+                sthLoading.classList.add('hidden');
+                logLoading.classList.add('hidden');
+                logEmpty.classList.remove('hidden');
+            }
+        }
+
+        function formatTimestamp(ts) {
+            if (!ts) return '-';
+            try {
+                var d = typeof ts === 'number' ? new Date(ts) : new Date(ts);
+                var now = new Date();
+                var diff = now - d;
+                if (diff < 60000) return 'just now';
+                if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
+                if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
+                return Math.floor(diff / 86400000) + 'd ago';
+            } catch (e) {
+                return '-';
+            }
+        }
+    })();
+    </script>
+</body>
+</html>

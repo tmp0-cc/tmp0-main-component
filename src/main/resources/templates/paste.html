@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>New Paste - tmp0.cc</title>
+    <meta name="description" content="Share text and code snippets with syntax highlighting. Hastebin-style paste service - no registration, no tracking.">
+    <meta name="keywords" content="paste, pastebin, hastebin, code share, snippet, syntax highlighting">
+    <meta name="robots" content="index, follow">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="tmp0.cc">
+    <meta property="og:url" content="https://tmp0.cc/paste">
+    <meta property="og:title" content="tmp0.cc/paste - Code &amp; Text Share">
+    <meta property="og:description" content="Minimalistic paste service with syntax highlighting. Share code or text in seconds.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="tmp0.cc/paste - Code &amp; Text Share">
+    <meta name="twitter:description" content="Minimalistic paste service with syntax highlighting.">
+    <link rel="canonical" href="https://tmp0.cc/paste">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/solid.min.css">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/fontawesome.min.css">
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <link rel="stylesheet" href="/vendor/fonts/jetbrains-mono.css">
+    <script src="/vendor/qr-code-styling/1.9.2/qr-code-styling.js" th:attr="nonce=${cspNonce}" defer></script>
+    <style th:attr="nonce=${cspNonce}">
+/* Editor surface — Hastebin-style: large central textarea */
+        .paste-editor {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            line-height: 1.5rem;
+            color: #e0e0e0;
+            resize: none;
+            outline: none;
+            tab-size: 4;
+            -moz-tab-size: 4;
+        }
+        .paste-editor:focus {
+            background: rgba(0, 0, 0, 0.5);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        .paste-editor::placeholder { color: rgba(255, 255, 255, 0.2); }
+
+        .toolbar-btn {
+            background: rgba(255,255,255,0.05);
+            color: rgba(255,255,255,0.6);
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .toolbar-btn:hover {
+            background: rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.9);
+        }
+
+        kbd {
+            display: inline-block;
+            padding: 2px 6px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+        }
+    </style>
+    <!-- Last in head so utilities win over the rules above, as they did when the Tailwind
+         script injected its styles at runtime. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+
+    <main class="flex-1 flex flex-col items-center px-4 py-8 relative z-10 w-full">
+        <!-- Header -->
+        <div class="w-full max-w-5xl mb-6 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <a href="/" class="home-link home-link-sm" aria-label="tmp0.cc start page" th:insert="~{fragments/modals :: mark}"></a>
+                <h1 class="text-xl font-semibold tracking-tight">Paste text</h1>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-white/40">
+                <span id="pasteLineCount">0 lines</span>
+                <span class="text-white/15">·</span>
+                <span id="pasteCharCount">0 chars</span>
+            </div>
+        </div>
+
+        <!-- Editor Card -->
+        <div id="editorCard" class="w-full max-w-5xl fade-in">
+            <div class="glass rounded-2xl overflow-hidden">
+                <!-- Top toolbar -->
+                <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/5 bg-white/[0.02]">
+                    <input type="text" id="pasteTitle" placeholder="untitled paste"
+                           class="bg-transparent border-none outline-none text-xs text-white/60 placeholder-white/20 font-mono w-44 sm:w-56">
+                    <div class="flex items-center gap-1.5">
+                        <button id="clearBtn" class="toolbar-btn px-3 py-1.5 rounded-full text-[11px] flex items-center gap-1.5" title="Clear editor">
+                            <i class="fa-solid fa-eraser text-[10px]"></i><span class="hidden sm:inline">Clear</span>
+                        </button>
+                        <button id="loadFileBtn" class="toolbar-btn px-3 py-1.5 rounded-full text-[11px] flex items-center gap-1.5" title="Load file">
+                            <i class="fa-solid fa-folder-open text-[10px]"></i><span class="hidden sm:inline">File</span>
+                        </button>
+                        <input type="file" id="fileInput" hidden accept=".txt,.log,.yaml,.yml,.json,.xml,.ini,.java,.js,.ts,.tsx,.py,.kt,.scala,.cpp,.cc,.cs,.sh,.bash,.rb,.rs,.sql,.go,.lua,.swift,.c,.h,.html,.htm,.css,.scss,.sass,.php,.graphql,.gql,.diff,.patch,.dockerfile,.md,.markdown,.proto">
+                    </div>
+                </div>
+
+                <!-- Textarea -->
+                <textarea id="pasteContent"
+                          class="paste-editor block w-full px-4 py-4 min-h-[55vh]"
+                          placeholder="Paste your text or code here..."
+                          spellcheck="false"
+                          autofocus></textarea>
+
+                <!-- Bottom controls bar -->
+                <div class="border-t border-white/5 bg-white/[0.01] px-4 py-3">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label for="pasteLanguage" class="block text-[10px] uppercase tracking-wider text-white/30 mb-1">Language</label>
+                            <select id="pasteLanguage" class="input-modern w-full px-2.5 py-2 text-xs rounded-md text-white">
+                                <option value="plain">Auto / Plain</option>
+                                <optgroup label="Debug Tools">
+                                    <option value="log">Log Viewer</option>
+                                    <option value="stacktrace">Stack Trace</option>
+                                </optgroup>
+                                <optgroup label="Config">
+                                    <option value="json">JSON</option>
+                                    <option value="yaml">YAML</option>
+                                    <option value="xml">XML</option>
+                                    <option value="ini">INI</option>
+                                </optgroup>
+                                <optgroup label="Code">
+                                    <option value="javascript">JavaScript</option>
+                                    <option value="typescript">TypeScript</option>
+                                    <option value="python">Python</option>
+                                    <option value="java">Java</option>
+                                    <option value="kotlin">Kotlin</option>
+                                    <option value="go">Go</option>
+                                    <option value="rust">Rust</option>
+                                    <option value="c">C</option>
+                                    <option value="cpp">C++</option>
+                                    <option value="csharp">C#</option>
+                                    <option value="ruby">Ruby</option>
+                                    <option value="swift">Swift</option>
+                                    <option value="scala">Scala</option>
+                                    <option value="shell">Shell</option>
+                                    <option value="sql">SQL</option>
+                                    <option value="lua">Lua</option>
+                                </optgroup>
+                                <optgroup label="Web">
+                                    <option value="html">HTML</option>
+                                    <option value="css">CSS</option>
+                                    <option value="scss">SCSS</option>
+                                    <option value="php">PHP</option>
+                                    <option value="graphql">GraphQL</option>
+                                </optgroup>
+                                <optgroup label="Other">
+                                    <option value="markdown">Markdown</option>
+                                    <option value="diff">Diff</option>
+                                    <option value="dockerfile">Dockerfile</option>
+                                    <option value="proto">Protobuf</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="pasteExpiry" class="block text-[10px] uppercase tracking-wider text-white/30 mb-1">Expires in</label>
+                            <select id="pasteExpiry" class="input-modern w-full px-2.5 py-2 text-xs rounded-md text-white">
+                                <option value="1h">1 hour</option>
+                                <option value="6h">6 hours</option>
+                                <option value="12h">12 hours</option>
+                                <option value="1d">1 day</option>
+                                <option value="7d" selected>7 days</option>
+                                <option value="30d">30 days</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="pastePassword" class="block text-[10px] uppercase tracking-wider text-white/30 mb-1">
+                                Password
+                            </label>
+                            <input type="password" id="pastePassword" placeholder="optional"
+                                   class="input-modern w-full px-2.5 py-2 text-xs rounded-md text-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase tracking-wider text-white/30 mb-1">Burn after read</label>
+                            <label class="relative inline-flex items-center cursor-pointer mt-1">
+                                <input type="checkbox" id="pasteBurnAfterReading" class="sr-only peer">
+                                <div class="w-9 h-5 bg-white/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white/60 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-white/40"></div>
+                                <span class="ml-2 text-[11px] text-white/50">delete after first view</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action bar -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 px-4 py-3 border-t border-white/5 bg-white/[0.02]">
+                    <p class="text-[11px] text-white/30 flex items-center gap-2 flex-wrap">
+                        <span><kbd>Ctrl</kbd>+<kbd>S</kbd> save</span>
+                        <span class="text-white/15">·</span>
+                        <span><kbd>Ctrl</kbd>+<kbd>N</kbd> new</span>
+                        <span class="text-white/15">·</span>
+                        <span>Max 10,000 lines / 100,000 chars</span>
+                    </p>
+                    <button id="pasteShareBtn" class="btn-primary px-6 py-3 rounded-full text-sm font-semibold text-black flex items-center justify-center gap-2">
+                        <span>Share paste</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Card -->
+        <div id="resultCard" class="hidden w-full max-w-md fade-in mt-6">
+            <div class="glass rounded-2xl p-6">
+                <p class="text-lg font-semibold tracking-tight mb-1 text-center">Ready to share</p>
+                <p class="text-xs text-white/40 mb-5 text-center">Anyone with this link can read the paste.</p>
+                <div class="flex gap-2 mb-4">
+                    <input type="text" id="resultLink" readonly
+                        class="input-modern flex-1 min-w-0 px-4 py-3 text-sm rounded-xl text-white font-mono">
+                    <button id="copyLinkBtn" class="btn-primary px-5 py-3 text-black rounded-full" title="Copy link">
+                        <i class="fa-solid fa-copy"></i>
+                    </button>
+                    <input type="hidden" id="resultDeleteLink">
+                    <button id="copyDeleteBtn" class="hidden px-4 py-3 text-white/30 hover:text-red-400 bg-white/5 hover:bg-red-500/10 rounded-full transition-all" title="Copy delete link">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+                <div class="mb-4">
+                    <div class="flex flex-col items-center">
+                        <div id="resultQrCode" class="rounded-2xl overflow-hidden bg-white/[0.04] p-3 border border-white/10"></div>
+                        <p class="text-xs text-white/30 mt-2">Scan to open</p>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <a id="openPasteBtn" href="#" class="flex-1 btn-secondary px-4 py-3 rounded-full text-sm font-semibold text-center">Open</a>
+                    <button id="newPasteBtn" class="flex-1 btn-secondary px-4 py-3 rounded-full text-sm font-semibold">New paste</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/modals :: footer}"></footer>
+    <div th:replace="~{fragments/modals :: modals}"></div>
+    <script th:replace="~{fragments/modals :: modalScript}" th:attr="nonce=${cspNonce}"></script>
+
+    <script th:attr="nonce=${cspNonce}">
+        (function() {
+            const MAX_LINES = 10000;
+            const MAX_CHARS = 100000;
+
+            const SNIPPET_EXTENSIONS = {
+                'txt': 'plain', 'log': 'plain',
+                'yaml': 'yaml', 'yml': 'yaml', 'json': 'json', 'xml': 'xml', 'ini': 'ini',
+                'java': 'java', 'js': 'javascript', 'ts': 'typescript', 'tsx': 'typescript',
+                'py': 'python', 'kt': 'kotlin', 'scala': 'scala', 'cpp': 'cpp', 'cc': 'cpp',
+                'cs': 'csharp', 'sh': 'shell', 'bash': 'shell', 'rb': 'ruby', 'rs': 'rust',
+                'sql': 'sql', 'go': 'go', 'lua': 'lua', 'swift': 'swift', 'c': 'c', 'h': 'c',
+                'html': 'html', 'htm': 'html', 'css': 'css', 'scss': 'scss', 'sass': 'scss',
+                'php': 'php', 'graphql': 'graphql', 'gql': 'graphql',
+                'diff': 'diff', 'patch': 'diff', 'dockerfile': 'dockerfile',
+                'md': 'markdown', 'markdown': 'markdown', 'proto': 'proto'
+            };
+
+            const $ = (id) => document.getElementById(id);
+            const editor = $('pasteContent');
+            const titleInput = $('pasteTitle');
+            const langSel = $('pasteLanguage');
+            const expirySel = $('pasteExpiry');
+            const pwdInput = $('pastePassword');
+            const burnInput = $('pasteBurnAfterReading');
+            const lineCountEl = $('pasteLineCount');
+            const charCountEl = $('pasteCharCount');
+            const editorCard = $('editorCard');
+            const resultCard = $('resultCard');
+            const shareBtn = $('pasteShareBtn');
+            const fileInput = $('fileInput');
+            const loadFileBtn = $('loadFileBtn');
+            const clearBtn = $('clearBtn');
+            const newBtn = $('newPasteBtn');
+
+            function notify(msg) {
+                const n = document.createElement('div');
+                n.className = 'toast';
+                n.textContent = msg;
+                document.body.appendChild(n);
+                setTimeout(() => n.remove(), 2000);
+            }
+
+            function updateCounts() {
+                const text = editor.value;
+                const lines = text === '' ? 0 : text.split('\n').length;
+                lineCountEl.textContent = lines + ' lines';
+                charCountEl.textContent = text.length + ' chars';
+            }
+
+            function detectLanguage(content) {
+                const trimmed = content.trim();
+                if (!trimmed) return 'plain';
+                const firstLine = trimmed.split('\n')[0].trim();
+                const lines = trimmed.split('\n').slice(0, 20).join('\n');
+                if (/^[\[{]/.test(trimmed) && /[}\]]$/.test(trimmed)) {
+                    try { JSON.parse(trimmed); return 'json'; } catch (e) {}
+                }
+                if (/^<[\?!]?[a-zA-Z]/.test(trimmed)) {
+                    if (/<(!DOCTYPE html|html|head|body|div|span|script|style)/i.test(lines)) return 'html';
+                    return 'xml';
+                }
+                if (firstLine.startsWith('#!')) {
+                    if (/python/.test(firstLine)) return 'python';
+                    if (/node|deno|bun/.test(firstLine)) return 'javascript';
+                    if (/ruby/.test(firstLine)) return 'ruby';
+                    if (/bash|sh|zsh/.test(firstLine)) return 'shell';
+                    if (/php/.test(firstLine)) return 'php';
+                }
+                if (/^FROM\s+\S+/m.test(trimmed) && /^(RUN|CMD|COPY|ADD|WORKDIR|EXPOSE|ENV)\s/m.test(trimmed)) return 'dockerfile';
+                if (/^---\s*$/.test(firstLine) || /^[a-zA-Z_][a-zA-Z0-9_]*:\s*(\S|$)/m.test(trimmed)) {
+                    if (!/[{}\[\];]/.test(lines) || /:\s*[|>]/.test(lines)) return 'yaml';
+                }
+                if (/^#{1,6}\s+\S/.test(trimmed) || /^\s*[-*+]\s+/.test(lines) || /\[.+\]\(.+\)/.test(lines)) return 'markdown';
+                if (/^(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH)\s/im.test(trimmed)) return 'sql';
+                if (/^[.#@][a-zA-Z][\w-]*\s*\{/.test(trimmed)) return 'css';
+                if (/^(package|import)\s+[\w.]+;/m.test(trimmed) || /public\s+(class|interface|enum)\s+\w+/.test(lines)) return 'java';
+                if (/^(import|from)\s+\w+/.test(trimmed) || /def\s+\w+\s*\(/.test(lines)) return 'python';
+                if (/^(const|let|var|function|class|import|export)\s+/.test(trimmed) || /=>\s*\{?/.test(lines)) return 'javascript';
+                if (/#include\s*<[^>]+>/.test(trimmed) && /int\s+main\s*\(/.test(lines)) return 'c';
+                if (/^(use|mod|pub|fn|impl|struct|enum|trait)\s+/.test(trimmed) || /fn\s+\w+\s*\([^)]*\)\s*(->)?/.test(lines)) return 'rust';
+                if (/^package\s+\w+\s*$/m.test(trimmed)) return 'go';
+                if (/^(---|\+\+\+|@@\s+-\d+,\d+\s+\+\d+,\d+\s+@@)/.test(trimmed)) return 'diff';
+                return 'plain';
+            }
+
+            // Tab key inserts 4 spaces in editor
+            editor.addEventListener('keydown', (e) => {
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const start = editor.selectionStart;
+                    const end = editor.selectionEnd;
+                    editor.value = editor.value.substring(0, start) + '    ' + editor.value.substring(end);
+                    editor.selectionStart = editor.selectionEnd = start + 4;
+                    updateCounts();
+                }
+            });
+
+            editor.addEventListener('input', updateCounts);
+
+            // Load file button
+            loadFileBtn.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                if (file.size > MAX_CHARS) {
+                    notify('File exceeds ' + MAX_CHARS + ' characters limit');
+                    return;
+                }
+                try {
+                    const text = await file.text();
+                    editor.value = text;
+                    const ext = file.name.split('.').pop().toLowerCase();
+                    const lang = SNIPPET_EXTENSIONS[ext];
+                    if (lang) langSel.value = lang;
+                    if (!titleInput.value) titleInput.value = file.name.replace(/\.[^.]+$/, '');
+                    updateCounts();
+                    editor.focus();
+                } catch (err) {
+                    notify('Failed to read file');
+                }
+                fileInput.value = '';
+            });
+
+            clearBtn.addEventListener('click', () => {
+                if (editor.value && !confirm('Clear editor contents?')) return;
+                editor.value = '';
+                titleInput.value = '';
+                pwdInput.value = '';
+                burnInput.checked = false;
+                updateCounts();
+                editor.focus();
+            });
+
+            // Share / save
+            async function sharePaste() {
+                const content = editor.value;
+                if (!content || content.trim().length === 0) {
+                    notify('Please enter some content');
+                    return;
+                }
+                const lines = content.split('\n').length;
+                if (lines > MAX_LINES) { notify('Content exceeds ' + MAX_LINES + ' lines limit'); return; }
+                if (content.length > MAX_CHARS) { notify('Content exceeds ' + MAX_CHARS + ' chars limit'); return; }
+
+                let language = langSel.value;
+                if (!language || language === 'plain') {
+                    language = detectLanguage(content);
+                }
+
+                let csrfToken;
+                try {
+                    const r = await fetch('/api/csrf-token');
+                    csrfToken = (await r.json()).token;
+                } catch (e) {
+                    notify('Security error. Please refresh.');
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('content', content);
+                formData.append('language', language);
+                if (titleInput.value) formData.append('title', titleInput.value);
+                if (pwdInput.value) formData.append('password', pwdInput.value);
+                formData.append('storageTime', expirySel.value);
+                formData.append('csrfToken', csrfToken);
+                if (burnInput.checked) formData.append('burnAfterReading', 'true');
+
+                shareBtn.disabled = true;
+                shareBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin opacity-70"></i><span>Saving...</span>';
+
+                try {
+                    const res = await fetch('/api/snippet', { method: 'POST', body: formData });
+                    const data = await res.json();
+                    if (data.success) {
+                        showResult(data);
+                    } else {
+                        notify(data.message || 'Failed to create paste');
+                    }
+                } catch (err) {
+                    notify('Failed to create paste');
+                } finally {
+                    shareBtn.disabled = false;
+                    shareBtn.innerHTML = '<span>Share paste</span>';
+                }
+            }
+
+            shareBtn.addEventListener('click', sharePaste);
+
+            function showResult(data) {
+                editorCard.classList.add('hidden');
+                resultCard.classList.remove('hidden');
+                const fullUrl = window.location.origin + data.url;
+                $('resultLink').value = fullUrl;
+                $('openPasteBtn').href = data.url;
+                if (data.deleteToken) {
+                    const delUrl = window.location.origin + '/paste/' + data.snippetId + '/delete?token=' + data.deleteToken;
+                    $('resultDeleteLink').value = delUrl;
+                    $('copyDeleteBtn').classList.remove('hidden');
+                }
+                const qrContainer = $('resultQrCode');
+                qrContainer.innerHTML = '';
+                if (typeof QRCodeStyling !== 'undefined') {
+                    const qr = new QRCodeStyling({
+                        width: 160, height: 160, type: 'svg', data: fullUrl,
+                        dotsOptions: { color: '#ffffff', type: 'rounded' },
+                        backgroundOptions: { color: 'transparent' },
+                        cornersSquareOptions: { color: '#ffffff', type: 'extra-rounded' },
+                        cornersDotOptions: { color: '#ffffff', type: 'dot' }
+                    });
+                    qr.append(qrContainer);
+                }
+                notify('Paste created!');
+            }
+
+            $('copyLinkBtn').addEventListener('click', () => {
+                navigator.clipboard.writeText($('resultLink').value).then(() => {
+                    const i = $('copyLinkBtn').querySelector('i');
+                    i.className = 'fa-solid fa-check';
+                    notify('Link copied!');
+                    setTimeout(() => { i.className = 'fa-solid fa-copy'; }, 1500);
+                });
+            });
+
+            $('copyDeleteBtn').addEventListener('click', () => {
+                navigator.clipboard.writeText($('resultDeleteLink').value).then(() => {
+                    const i = $('copyDeleteBtn').querySelector('i');
+                    const orig = i.className;
+                    i.className = 'fa-solid fa-check text-emerald-400';
+                    notify('Delete link copied! Save it somewhere safe.');
+                    setTimeout(() => { i.className = orig; }, 2000);
+                });
+            });
+
+            newBtn.addEventListener('click', () => {
+                resultCard.classList.add('hidden');
+                editorCard.classList.remove('hidden');
+                editor.value = '';
+                titleInput.value = '';
+                pwdInput.value = '';
+                burnInput.checked = false;
+                langSel.value = 'plain';
+                updateCounts();
+                editor.focus();
+            });
+
+            // Keyboard shortcuts: Ctrl+S = save, Ctrl+N = new
+            document.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+                    e.preventDefault();
+                    if (!editorCard.classList.contains('hidden')) sharePaste();
+                } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n' && !resultCard.classList.contains('hidden')) {
+                    e.preventDefault();
+                    newBtn.click();
+                }
+            });
+
+            // Pre-fill from sessionStorage (forwarded from index/upload or fork from viewer)
+            try {
+                const prefill = sessionStorage.getItem('tmp0_paste_content');
+                if (prefill !== null) {
+                    editor.value = prefill;
+                    const lang = sessionStorage.getItem('tmp0_paste_language');
+                    if (lang) langSel.value = lang;
+                    const title = sessionStorage.getItem('tmp0_paste_title');
+                    if (title) titleInput.value = title;
+                    sessionStorage.removeItem('tmp0_paste_content');
+                    sessionStorage.removeItem('tmp0_paste_language');
+                    sessionStorage.removeItem('tmp0_paste_title');
+                }
+            } catch (e) { /* ignore */ }
+
+            updateCounts();
+        })();
+    </script>
+</body>
+</html>

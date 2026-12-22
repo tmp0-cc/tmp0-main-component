@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <title th:text="${post != null} ? ${post.title} + ' - tmp0.cc Blog' : 'Post not found - tmp0.cc Blog'">tmp0.cc Blog</title>
+    <th:block th:if="${post != null}">
+        <meta name="description" th:content="${post.summary}">
+        <meta name="robots" th:content="${post.draft} ? 'noindex, nofollow' : 'index, follow'">
+        <link rel="canonical" th:href="${siteUrl} + '/blog/' + ${post.slug}">
+        <meta property="og:type" content="article">
+        <meta property="og:site_name" content="tmp0.cc">
+        <meta property="og:url" th:content="${siteUrl} + '/blog/' + ${post.slug}">
+        <meta property="og:title" th:content="${post.title}">
+        <meta property="og:description" th:content="${post.summary}">
+        <meta property="article:published_time" th:content="${post.date}">
+        <meta name="twitter:card" content="summary">
+    </th:block>
+    <meta th:if="${post == null}" name="robots" content="noindex, nofollow">
+    <link rel="alternate" type="application/rss+xml" title="tmp0.cc Blog" href="/blog/rss.xml">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <link rel="stylesheet" href="/vendor/fonts/jetbrains-mono.css">
+    <link rel="stylesheet" href="/css/blog.css?v=1">
+    <!-- Last in head so utilities win over the rules above. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+    <main class="blog-main fade-in">
+        <div class="blog-topbar">
+            <div class="blog-brand">
+                <a href="/" class="home-link home-link-sm" aria-label="tmp0.cc start page" th:insert="~{fragments/modals :: mark}"></a>
+                <a href="/blog" class="blog-brand-name">Blog</a>
+            </div>
+            <div th:if="${isTeamMember && post != null}" class="blog-actions">
+                <a th:href="@{/team/blog/{slug}/edit(slug=${post.slug})}" class="btn-secondary blog-pill">Edit</a>
+            </div>
+        </div>
+
+        <th:block th:if="${post != null}">
+            <article>
+                <header class="blog-article-head">
+                    <div th:replace="~{fragments/blog :: meta(${post})}"></div>
+                    <h1 class="blog-article-title" th:text="${post.title}">Title</h1>
+                    <p th:unless="${#strings.isEmpty(post.summary)}" class="blog-lead" th:text="${post.summary}">Summary</p>
+                </header>
+                <!-- Rendered by BlogService with raw HTML escaped and unsafe link targets removed -->
+                <div class="blog-prose" th:utext="${post.html}"></div>
+            </article>
+
+            <nav th:if="${older != null || newer != null}" class="blog-post-nav" aria-label="More posts">
+                <a th:if="${older != null}" th:href="@{/blog/{slug}(slug=${older.slug})}">
+                    <span class="blog-nav-dir">Older</span>
+                    <span class="blog-nav-title" th:text="${older.title}">Older post</span>
+                </a>
+                <a th:if="${newer != null}" class="blog-newer" th:href="@{/blog/{slug}(slug=${newer.slug})}">
+                    <span class="blog-nav-dir">Newer</span>
+                    <span class="blog-nav-title" th:text="${newer.title}">Newer post</span>
+                </a>
+            </nav>
+        </th:block>
+
+        <div th:if="${post == null}" class="blog-empty">
+            <h2>Post not found</h2>
+            <p>It may have been renamed or taken down.</p>
+            <p class="mt-6"><a href="/blog" class="btn-secondary blog-button inline-block">All posts</a></p>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/modals :: footer}"></footer>
+    <div th:replace="~{fragments/modals :: modals}"></div>
+    <script th:replace="~{fragments/modals :: modalScript}" th:attr="nonce=${cspNonce}"></script>
+</body>
+</html>
