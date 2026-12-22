@@ -67,7 +67,6 @@ public class FileController {
             @RequestParam(value = "note", required = false) String note,
             @RequestParam(value = "csrfToken", required = false) String csrfToken,
             @RequestParam(value = "clientEncrypted", required = false) Boolean clientEncrypted,
-            @RequestParam(value = "zeroKnowledge", required = false) Boolean zeroKnowledge,
             @RequestParam(value = "burnAfterReading", required = false) Boolean burnAfterReading,
             HttpServletRequest request,
             Principal principal) {
@@ -97,7 +96,7 @@ public class FileController {
 
         UploadRequest uploadRequest = UploadRequest.of(
                 password, maxDownloads, storageTime, sanitizedNote,
-                clientEncrypted, zeroKnowledge, burnAfterReading,
+                clientEncrypted, burnAfterReading,
                 discordIdHasher.getHashedDiscordId(principal),
                 rateLimiterService.hashIp(clientIp).substring(0, 10));
 
@@ -509,7 +508,6 @@ public class FileController {
             @RequestParam(value = "storageTime", required = false) String storageTime,
             @RequestParam(value = "note", required = false) String note,
             @RequestParam(value = "clientEncrypted", required = false) Boolean clientEncrypted,
-            @RequestParam(value = "zeroKnowledge", required = false) Boolean zeroKnowledge,
             @RequestParam(value = "burnAfterReading", required = false) Boolean burnAfterReading,
             HttpServletRequest request,
             Principal principal) {
@@ -532,7 +530,7 @@ public class FileController {
 
         UploadRequest uploadRequest = UploadRequest.of(
                 password, maxDownloads, storageTime, sanitizedNote,
-                clientEncrypted, zeroKnowledge, burnAfterReading,
+                clientEncrypted, burnAfterReading,
                 discordIdHasher.getHashedDiscordId(principal),
                 rateLimiterService.hashIp(clientIp).substring(0, 10));
 

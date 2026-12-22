@@ -126,7 +126,7 @@ public class CryptoManifestService {
                 "ipAddresses", "Never stored (HMAC-SHA256 hashed in memory for rate limiting)",
                 "passwords", "Never transmitted for E2EE files",
                 "fileContent", "Never readable by server for E2EE files",
-                "metadata", "Minimal: ID, size, type, expiry only",
+                "metadata", "Readable by server, also for E2EE files: name, note, size, type, expiry",
                 "logging", "No personal identifiers, only operation hashes");
 
         // Signed URLs

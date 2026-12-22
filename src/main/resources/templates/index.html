@@ -223,13 +223,6 @@
                             </span>
                             <span class="text-xs text-white/60 text-left">Delete after the first download</span>
                         </label>
-                        <label class="flex items-center gap-3 cursor-pointer">
-                            <span class="relative inline-flex items-center">
-                                <input type="checkbox" id="zeroKnowledgeMode" class="sr-only peer">
-                                <span class="w-9 h-5 bg-white/10 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white/60 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-white/40"></span>
-                            </span>
-                            <span class="text-xs text-white/60 text-left">Skip all server-side processing <span class="text-white/25">(needs a password)</span></span>
-                        </label>
                     </div>
                 </div>
                 <!-- Why the last attempt did not go through. The file and the settings above stay as they were. -->
@@ -340,6 +333,6 @@
     <div th:replace="~{fragments/modals :: modals}"></div>
     <script th:replace="~{fragments/modals :: modalScript}" th:attr="nonce=${cspNonce}"></script>
 
-    <script src="/js/upload.js?v=22" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/upload.js?v=23" th:attr="nonce=${cspNonce}" defer></script>
 </body>
 </html>

@@ -185,7 +185,7 @@ public class FileStorageService {
             return new UploadResponse(false, validation.message(), null, null);
         }
         validation = fileValidationService.validateEncryptionClaim(
-                file, request.isClientEncrypted(), request.isZeroKnowledge());
+                file, request.isClientEncrypted());
         if (!validation.isValid()) {
             log.warn("Upload rejected: {}", validation.message());
             analyticsService.record(AnalyticsEventType.UPLOAD_REJECTED, file.getSize(), "invalid-e2e");
@@ -235,10 +235,8 @@ public class FileStorageService {
                                                                        passwordEncoder.encode(request.getPassword()));
             }
 
-            // True Zero-Knowledge mode: skip ALL plaintext processing
-            // The server treats the file as an opaque encrypted blob
-            boolean isZeroKnowledge = request.isZeroKnowledge();
-            boolean inspectContent = !isZeroKnowledge && !request.isClientEncrypted();
+            // An end-to-end encrypted file is an opaque blob to the server
+            boolean inspectContent = !request.isClientEncrypted();
 
             // Only content that metadata stripping will rewrite has to be in memory at once.
             // Everything else, encrypted uploads above all, goes from the request's temp file
@@ -260,8 +258,8 @@ public class FileStorageService {
             // database row is created further down — so a rejected upload simply drops
             // the blob it just staged (in the finally block).
 
-            // Checked for every upload. zeroKnowledge and clientEncrypted are unverified client
-            // flags, so exempting them would let anyone upload a blocked file by setting one.
+            // Checked for every upload. clientEncrypted is an unverified client
+            // flag, so exempting it would let anyone upload a blocked file by setting it.
             Optional<BlockedEntry> block = findBlock(stored.originalHash(), fileHash);
             if (block.isPresent()) {
                 log.warn("Upload blocked: file hash {} is in blocklist", block.get().hash());
@@ -386,7 +384,7 @@ public class FileStorageService {
                     Dimensions.extensionOf(uploadedFile.getOriginalFileName()));
             // Encrypted uploads differ byte for byte every time, so only their size can
             // betray a repeat; readable ones are recognised by their content hash.
-            boolean encrypted = request.isClientEncrypted() || request.isZeroKnowledge();
+            boolean encrypted = request.isClientEncrypted();
             ClientSignals.upload(ClientSignals.UploadKind.FILE, fileId,
                     encrypted ? ClientSignals.sizeFingerprint(uploadedFile.getFileSize())
                             : ClientSignals.contentFingerprint(stored.originalHash()),
@@ -538,7 +536,7 @@ public class FileStorageService {
      * smaller coin.
      *
      * Policy evaluation reads only the first 64 KB, and hashing rides along with
-     * encryption, so the payload is read once end to end. In zero-knowledge mode both
+     * encryption, so the payload is read once end to end. For end-to-end encrypted files both
      * hashes are of the ciphertext, not the plaintext.
      */
     private StoredContent storeStreaming(MultipartFile file, OutputStream target, boolean inspectContent) throws Exception {

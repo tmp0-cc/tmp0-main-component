@@ -91,7 +91,7 @@ This documentation establishes the **trust baseline** for tmp0.cc:
 2. **Verifiable operations** - Transparency log allows external auditing
 3. **Clear privacy guarantees** - Explicit documentation of data visibility
 4. **Defense in depth** - Multiple layers of protection
-5. **Zero-knowledge option** - E2EE mode for maximum privacy
+5. **Zero-knowledge for content** - with a password on the website, the server never receives a readable file; name and note stay readable
 
 ---
 
@@ -102,7 +102,7 @@ All claims in this documentation can be verified:
 - **Verification page**: Use [/verify](/verify) for visual file lookup, hash verification, and transparency log browsing
 - **Download page**: Each file shows a collapsible Security Verification Badge with encryption details, scan status, and transparency log status
 - **File integrity**: After download, SHA-256 is automatically computed and compared with the stored hash
-- **Source code**: Review implementations directly
+- **Source code**: Review the implementations at [github.com/tmp0-cc/tmp0-main-component](https://github.com/tmp0-cc/tmp0-main-component)
 - **Crypto manifest**: Query `/api/v1/crypto/manifest`
 - **Transparency log**: Monitor via public endpoints or browse at [/verify](/verify)
 

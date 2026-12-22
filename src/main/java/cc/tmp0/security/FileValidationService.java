@@ -16,15 +16,12 @@ public class FileValidationService {
     private static final int E2E_MIN_SIZE = E2E_HEADER.length + 16 + 12 + 16;
 
     /**
-     * Checks what an upload claims about itself. These flags decide which inspections are
-     * skipped and the client sets them, so a claim of encryption has to at least look true.
+     * Checks what an upload claims about itself. The clientEncrypted flag decides which
+     * inspections are skipped and the client sets it, so a claim of encryption has to at least look true.
      * The check reads only the public header. It cannot prove that the rest is ciphertext,
      * which is why VirusScanService still scans the blob as received.
      */
-    public ValidationResult validateEncryptionClaim(MultipartFile file, boolean clientEncrypted, boolean zeroKnowledge) {
-        if (zeroKnowledge && !clientEncrypted) {
-            return ValidationResult.invalid("Zero-knowledge uploads must be end-to-end encrypted");
-        }
+    public ValidationResult validateEncryptionClaim(MultipartFile file, boolean clientEncrypted) {
         if (!clientEncrypted) {
             return ValidationResult.valid();
         }

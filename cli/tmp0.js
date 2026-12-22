@@ -50,41 +50,35 @@ async function initDependencies() {
 }
 
 /**
- * Argon2id key derivation using Node.js crypto
- * Falls back to pure JS implementation if native not available
+ * Argon2id key derivation. There is no fallback to another function on purpose: the result
+ * would carry the same header, but neither the website nor another machine could decrypt it.
  */
 async function deriveKeyArgon2id(password, salt) {
-    // Try to use argon2 native module first
-    try {
-        const argon2 = await import('argon2');
-        const hash = await argon2.hash(password, {
-            type: argon2.argon2id,
-            salt: salt,
-            timeCost: ARGON2_TIME_COST,
-            memoryCost: ARGON2_MEMORY_COST,
-            parallelism: ARGON2_PARALLELISM,
-            hashLength: ARGON2_HASH_LENGTH,
-            raw: true
-        });
-        return hash;
-    } catch (e) {
-        // Fallback: Use scrypt as approximation (not ideal but works)
-        // For production, argon2 native module should be installed
-        console.error(chalk.yellow('Warning: argon2 native module not found, using scrypt fallback'));
-        console.error(chalk.yellow('Install argon2: npm install argon2'));
+    const argon2 = await import('argon2').catch((e) => {
+        throw new Error(`The argon2 module is needed for encryption, run "npm install" first (${e.message})`);
+    });
+    return argon2.hash(password, {
+        type: argon2.argon2id,
+        salt: salt,
+        timeCost: ARGON2_TIME_COST,
+        memoryCost: ARGON2_MEMORY_COST,
+        parallelism: ARGON2_PARALLELISM,
+        hashLength: ARGON2_HASH_LENGTH,
+        raw: true
+    });
+}
 
-        return new Promise((resolve, reject) => {
-            crypto.scrypt(password, salt, ARGON2_HASH_LENGTH, {
-                N: 2 ** 17,
-                r: 8,
-                p: 1,
-                maxmem: 256 * 1024 * 1024
-            }, (err, derivedKey) => {
-                if (err) reject(err);
-                else resolve(derivedKey);
-            });
-        });
+/**
+ * Whether to encrypt before sending. A password alone is enough; asking for encryption
+ * without one stops here, so that nothing is ever sent readable by mistake.
+ */
+function wantsEncryption(options) {
+    if (!options.encrypt && options.password === undefined) return false;
+    if (!options.password) {
+        console.error(chalk.red('End-to-end encryption needs a password: -e -p "<password>". Nothing was uploaded.'));
+        process.exit(1);
     }
+    return true;
 }
 
 /**
@@ -318,6 +312,7 @@ async function uploadInChunks(host, data, fileName, fields, onProgress) {
 }
 
 async function uploadCommand(filePathOrStdin, options) {
+    const encrypt = wantsEncryption(options);
     const host = options.host || DEFAULT_HOST;
     const spinner = ora('Preparing upload...').start();
 
@@ -342,11 +337,10 @@ async function uploadCommand(filePathOrStdin, options) {
         // Generate crypto badge before encryption
         const originalBadge = generateCryptoBadge(fileData, false);
 
-        // E2EE encryption if password provided with -e flag
         let uploadData = fileData;
         let isEncrypted = false;
 
-        if (options.encrypt && options.password) {
+        if (encrypt) {
             spinner.text = 'Encrypting with Argon2id + AES-256-GCM...';
             uploadData = await encryptAES256GCM(fileData, options.password, (msg) => {
                 spinner.text = msg;
@@ -696,6 +690,7 @@ async function manifestCommand(options) {
  * Paste upload command (formerly: snippet)
  */
 async function pasteCommand(contentOrFile, options) {
+    const encrypt = wantsEncryption(options);
     const host = options.host || DEFAULT_HOST;
     const spinner = ora('Preparing paste...').start();
 
@@ -715,11 +710,10 @@ async function pasteCommand(contentOrFile, options) {
             content = contentOrFile;
         }
 
-        // E2EE encryption if password provided with -e flag
         let uploadContent = content;
         let isEncrypted = false;
 
-        if (options.encrypt && options.password) {
+        if (encrypt) {
             spinner.text = 'Encrypting paste with Argon2id + AES-256-GCM...';
             const encrypted = await encryptAES256GCM(Buffer.from(content, 'utf-8'), options.password, (msg) => {
                 spinner.text = msg;
@@ -812,7 +806,7 @@ async function pasteGetCommand(pasteId, options) {
                     content = decrypted.toString('utf-8');
                 }
             } catch (e) {
-                spinner.fail('Decryption failed - incorrect password');
+                spinner.fail(e.message);
                 process.exit(1);
             }
         }
@@ -849,8 +843,8 @@ async function main() {
         .command('upload [file]')
         .alias('up')
         .description('Upload a file (or pipe from stdin)')
-        .option('-e, --encrypt', 'Enable E2EE encryption')
-        .option('-p, --password <password>', 'Password for E2EE encryption')
+        .option('-e, --encrypt', 'Encrypt end-to-end before upload (needs -p)')
+        .option('-p, --password <password>', 'Password for E2EE encryption (turns on -e)')
         .option('-n, --name <filename>', 'Filename for stdin input')
         .option('-x, --expires <duration>', 'Expiration time (e.g., 1h, 7d, 30d)')
         .option('-m, --max-downloads <number>', 'Maximum download count')
@@ -876,8 +870,8 @@ async function main() {
         .command('paste [content]')
         .alias('snippet')
         .description('Upload a code/text paste (or pipe from stdin)')
-        .option('-e, --encrypt', 'Enable E2EE encryption')
-        .option('-p, --password <password>', 'Password for E2EE encryption')
+        .option('-e, --encrypt', 'Encrypt end-to-end before upload (needs -p)')
+        .option('-p, --password <password>', 'Password for E2EE encryption (turns on -e)')
         .option('-l, --language <lang>', 'Programming language (auto-detected if not set)')
         .option('-t, --title <title>', 'Paste title')
         .option('-x, --expires <duration>', 'Expiration time (e.g., 1h, 7d, 30d)')

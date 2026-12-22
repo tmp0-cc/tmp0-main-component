@@ -326,7 +326,7 @@ document.addEventListener('DOMContentLoaded', function() {
         return strength;
     }
 
-    // Calculate password entropy in bits
+    // Upper estimate from length and character set; says nothing about how guessable the words are
     function calculateEntropy(password) {
         let charsetSize = 0;
         if (/[a-z]/.test(password)) charsetSize += 26;
@@ -337,7 +337,7 @@ document.addEventListener('DOMContentLoaded', function() {
         return Math.floor(password.length * Math.log2(charsetSize));
     }
 
-    // Generate a strong random password (20 chars, ~130 bits entropy)
+    // Generate a strong random password (20 chars, ~121 bits entropy)
     function generateStrongPassword() {
         const chars = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*-_=+';
         const array = new Uint32Array(20);
@@ -345,7 +345,7 @@ document.addEventListener('DOMContentLoaded', function() {
         return Array.from(array, v => chars[v % chars.length]).join('');
     }
 
-    const MIN_PASSWORD_ENTROPY = 50; // Minimum 50 bits entropy for E2EE
+    const MIN_PASSWORD_ENTROPY = 50; // Minimum estimated bits for E2EE
 
     function getFileTypeIcon(fileName) {
         const ext = fileName.split('.').pop().toLowerCase();
@@ -534,7 +534,6 @@ document.addEventListener('DOMContentLoaded', function() {
         uploadProgress.classList.add('hidden');
         uploadOptions.classList.remove('hidden');
         restoreUploadSettings();
-        syncZeroKnowledge();
     }
 
     function showSnippetChoiceModal(file, language) {
@@ -665,7 +664,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     entropyDisplay.classList.add('hidden');
                 } else {
                     entropyDisplay.classList.remove('hidden');
-                    entropyDisplay.textContent = entropy + ' bits';
+                    entropyDisplay.textContent = 'est. ' + entropy + ' bits';
                     if (entropy < MIN_PASSWORD_ENTROPY) {
                         entropyDisplay.classList.add('text-red-400/60');
                         entropyDisplay.classList.remove('text-white/30');
@@ -675,27 +674,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 }
             }
-
-            syncZeroKnowledge();
-        });
-    }
-
-    // Zero-knowledge mode needs a password. Without one the toggle is off and locked; with
-    // one it returns to what was last chosen, which is also what is remembered for next time.
-    const zkCheckbox = document.getElementById('zeroKnowledgeMode');
-    let zeroKnowledgeWanted = false;
-
-    function syncZeroKnowledge() {
-        if (!zkCheckbox) return;
-        const hasPassword = document.getElementById('password').value.length > 0;
-        zkCheckbox.disabled = !hasPassword;
-        zkCheckbox.checked = hasPassword && zeroKnowledgeWanted;
-        zkCheckbox.closest('label')?.classList.toggle('opacity-40', !hasPassword);
-    }
-
-    if (zkCheckbox) {
-        zkCheckbox.addEventListener('change', function() {
-            zeroKnowledgeWanted = this.checked;
         });
     }
 
@@ -733,7 +711,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Check minimum password entropy
         if (password && calculateEntropy(password) < MIN_PASSWORD_ENTROPY) {
-            returnToOptions('Password too weak (min. ' + MIN_PASSWORD_ENTROPY + ' bits entropy). Use the generator or a longer password.');
+            returnToOptions('Password too weak (min. ' + MIN_PASSWORD_ENTROPY + ' bits estimated entropy). Use the generator or a longer password.');
             return;
         }
 
@@ -741,7 +719,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const burnAfterReading = document.getElementById('burnAfterReading')?.checked || false;
 
         // Save settings to localStorage for next upload
-        saveUploadSettings(storageTime, burnAfterReading, zeroKnowledgeWanted);
+        saveUploadSettings(storageTime, burnAfterReading);
 
         const current = job = {
             cancelled: false,
@@ -755,8 +733,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 maxDownloads: document.getElementById('maxDownloads').value,
                 storageTime,
                 note: document.getElementById('note').value,
-                burnAfterReading,
-                zeroKnowledge: zkCheckbox?.checked || false
+                burnAfterReading
             }
         };
 
@@ -994,9 +971,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function appendOptions(body, current) {
-        const { maxDownloads, storageTime, note, burnAfterReading, zeroKnowledge } = current.options;
+        const { maxDownloads, storageTime, note, burnAfterReading } = current.options;
         if (current.clientEncrypted) body.append('clientEncrypted', 'true');
-        if (zeroKnowledge) body.append('zeroKnowledge', 'true');
         if (maxDownloads) body.append('maxDownloads', maxDownloads);
         if (storageTime) body.append('storageTime', storageTime);
         if (note) body.append('note', note);
@@ -1123,7 +1099,6 @@ document.addEventListener('DOMContentLoaded', function() {
         // Reset checkboxes
         const burnAfterReadingCheckbox = document.getElementById('burnAfterReading');
         if (burnAfterReadingCheckbox) burnAfterReadingCheckbox.checked = false;
-        syncZeroKnowledge();
         uploadError.classList.add('hidden');
         pendingUploadConfirmed = false;
         hideSnippetChoiceModal();
@@ -1409,12 +1384,11 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // --- localStorage: remember last upload settings ---
-    function saveUploadSettings(storageTime, burnAfterReading, zeroKnowledge) {
+    function saveUploadSettings(storageTime, burnAfterReading) {
         try {
             localStorage.setItem('tmp0_upload_settings', JSON.stringify({
                 storageTime: storageTime,
-                burnAfterReading: burnAfterReading,
-                zeroKnowledge: zeroKnowledge
+                burnAfterReading: burnAfterReading
             }));
         } catch (e) { /* localStorage unavailable */ }
     }
@@ -1432,8 +1406,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 const el = document.getElementById('burnAfterReading');
                 if (el) el.checked = true;
             }
-            // Applied by syncZeroKnowledge, and only once there is a password
-            zeroKnowledgeWanted = !!settings.zeroKnowledge;
         } catch (e) { /* localStorage unavailable */ }
     }
 });

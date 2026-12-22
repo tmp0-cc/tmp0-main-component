@@ -284,7 +284,7 @@ public class ApiUploadController {
         // The note is cut off, not refused, as the API always did
         String cut = note != null && note.length() > MAX_NOTE_LENGTH ? note.substring(0, MAX_NOTE_LENGTH) : note;
         return UploadRequest.of(password, maxDownloads, ExpiresParamMapper.map(expires),
-                InputSanitizer.sanitizeInput(cut), clientEncrypted, false, burnAfterReading, null,
+                InputSanitizer.sanitizeInput(cut), clientEncrypted, burnAfterReading, null,
                 rateLimiterService.hashIp(IpUtils.getClientIp(request)).substring(0, 10));
     }
 
