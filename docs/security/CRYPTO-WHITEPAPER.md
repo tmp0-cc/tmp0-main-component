@@ -1,6 +1,6 @@
 # tmp0.cc Cryptographic Whitepaper
 
-> Version 1.1 | November 2026
+> Version 1.2 | December 2026
 > Classification: Public
 
 ---
@@ -178,16 +178,16 @@ End-to-end encryption ensures that file contents are encrypted in the user's bro
 ```
 Offset  Size    Field           Description
 ──────────────────────────────────────────────────────────────────
-0       4       Version         Magic bytes: 0x45324530 ("E2E0" + "1")
+0       4       Version         Magic bytes: 0x45324501 ("E2E" + 0x01)
 4       16      Salt            Argon2id salt
 20      12      IV              AES-GCM initialization vector
 32      N       Ciphertext      Encrypted file content
 32+N    16      Tag             GCM authentication tag
 ──────────────────────────────────────────────────────────────────
-Total: 64 + N bytes (where N = plaintext length)
+Total: 48 + N bytes (where N = plaintext length)
 ```
 
-**Version Magic:** `0x45324530` allows future format upgrades while maintaining backward compatibility.
+**Version Magic:** `0x45324501` allows future format upgrades while maintaining backward compatibility.
 
 ### 3.4 Decryption Process
 
@@ -202,7 +202,7 @@ Total: 64 + N bytes (where N = plaintext length)
 │                                                                          │
 │  2. PARSE HEADER                                                         │
 │     version ← B[0:4]                                                     │
-│     if version ≠ 0x45324530: ERROR("Unknown format")                    │
+│     if version ≠ 0x45324501: ERROR("Unknown format")                    │
 │     salt ← B[4:20]                                                       │
 │     iv ← B[20:32]                                                        │
 │     ciphertext ← B[32:len(B)-16]                                         │
@@ -643,7 +643,7 @@ are valid for a week at most and point at files that a restart removes.
 
 ```javascript
 async function encryptFile(file, password) {
-    const VERSION = new Uint8Array([0x45, 0x32, 0x45, 0x30]);
+    const VERSION = new Uint8Array([0x45, 0x32, 0x45, 0x01]);
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const iv = crypto.getRandomValues(new Uint8Array(12));
 
@@ -750,6 +750,7 @@ static byte[] nonce(long number, boolean last) {
 |---------|------|---------|
 | 1.0 | 2026-02 | Initial cryptographic whitepaper |
 | 1.1 | 2026-11 | At-rest format 2: 64 KiB AES-256-GCM segments under a per-file HKDF key (4.2 to 4.4, 5.1, A.2); signed URL format 2 (7.2 to 7.4) |
+| 1.2 | 2026-12 | Corrected the E2EE version bytes (0x45324501) and overhead (48 bytes) (3.3, 3.4, A.1); the format itself is unchanged |
 
 ---
 

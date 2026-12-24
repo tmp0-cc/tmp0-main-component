@@ -1,6 +1,6 @@
 # tmp0.cc Visibility Matrix
 
-> Version 1.1 | December 2026
+> Version 1.2 | December 2026
 > Classification: Public
 
 This document provides complete transparency about what data tmp0.cc can and cannot access across different encryption modes. It is about files; pastes are stored as sent, unless the command line tool encrypted them.
@@ -92,7 +92,7 @@ size is known and can itself be identifying.
 | IP Address | ✅ Processed | ❌ Not in the database | Kept in memory as a keyed hash, see below |
 | Discord account | ⚠️ Only if you log in | ⚠️ Keyed hash of the ID, username, first and last login | Optional; deleted on request or after 12 months without a login |
 | Email | ❌ Never | N/A | Not requested from Discord either |
-| Browser fingerprint | ❌ Never | N/A | No fingerprinting |
+| Browser fingerprint | ❌ Never | N/A | No fingerprinting; the fingerprint test shows its result in the browser only |
 | Cookies (tracking) | ❌ Never | N/A | No tracking cookies |
 | User agent | ⚠️ Read | ❌ Not stored | Tells automated requests from browsers; there is no web access log |
 
@@ -116,7 +116,7 @@ A keyed hash is a pseudonym, not anonymity: while it exists, requests from the s
 recognised as such.
 
 **We explicitly do NOT:**
-- Store raw IP addresses
+- Store raw IP addresses (held in memory only, for ten minutes at most: connection details of a direct transfer, and resolvers in the DNS leak test, see section 6)
 - Write the hash of an address to the database
 - Link files to a person, unless they log in with Discord
 - Use tracking cookies or third-party analytics
@@ -160,6 +160,26 @@ recognised as such.
 - ❌ User identifiers
 - ❌ Passwords or keys
 - ❌ Geographic information
+
+---
+
+### 6. Privacy Tools
+
+| Tool | What reaches the server | Who else learns something |
+|------|-------------------------|---------------------------|
+| Metadata remover, scanner, redactor | Nothing | Nobody |
+| File and text encryption | Nothing | Nobody |
+| Password and passphrase generator | Nothing | Nobody |
+| Hash generator, integrity checker | Nothing | Nobody |
+| Browser fingerprint test | Nothing | Nobody |
+| WebRTC leak test | A request for the address the server sees; not the result | Cloudflare (STUN) sees the IP address |
+| DNS leak test (optional) | The addresses of the DNS resolvers that look up the test names | The resolvers see the test names |
+
+Opening a tool is counted as a page view, like any other page.
+
+The DNS leak test holds addresses in readable form (as direct transfers do): those of the resolvers, in
+memory, for ten minutes. For someone who runs their own resolver this can be their own address. It is not
+linked to the visitor's hashed address. See `DnsLeakService.java`.
 
 ---
 
@@ -229,7 +249,7 @@ recognised as such.
 - Usage statistics without any client identifier (kind of event, time, size, a short label)
 
 ### Data We Explicitly Do NOT Collect
-- IP addresses in readable form
+- IP addresses of visitors in readable form
 - Email addresses
 - Passwords of accounts (the login runs at Discord)
 - Browser fingerprints
@@ -289,3 +309,4 @@ Returns:
 |---------|------|---------|
 | 1.0 | 2026-02 | Initial visibility matrix |
 | 1.1 | 2026-12 | Corrected: E2EE file size is exact, not padded; name and note are readable; what hashed addresses are used for, including bot recognition; optional Discord login; endpoint names |
+| 1.2 | 2026-12 | Privacy tools, resolver addresses in the DNS leak test |

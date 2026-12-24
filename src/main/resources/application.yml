@@ -302,6 +302,19 @@ app:
     username: ${TURN_USERNAME:}         # only used without a shared secret
     credential: ${TURN_CREDENTIAL:}     # only used without a shared secret
 
+  # DNS leak test (/tools/dns-leak). Empty zone = off, and the tool is not listed.
+  # At the DNS provider of the domain, both records without a proxy (Cloudflare: "DNS only"):
+  #   dns-test-ns.example.org  A   <public address of this server>
+  #   dns-test.example.org     NS  dns-test-ns.example.org
+  # The A record makes the address of this server public, also behind a CDN.
+  # Questions arrive on UDP port 53. Listening there needs root and collides with
+  # systemd-resolved, so redirect it, and open UDP 53 and the port below in the firewall:
+  #   iptables -t nat -A PREROUTING -d <public address> -p udp --dport 53 -j REDIRECT --to-ports 5300
+  dns-test:
+    zone: ${DNS_TEST_ZONE:}               # e.g. dns-test.example.org
+    nameserver: ${DNS_TEST_NAMESERVER:}   # e.g. dns-test-ns.example.org
+    port: ${DNS_TEST_PORT:5300}
+
 management:
   endpoints:
     web:

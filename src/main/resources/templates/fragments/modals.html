@@ -17,6 +17,7 @@
     <button data-open-modal="apiModal" class="footer-link">API</button>
     <button data-open-modal="securityModal" class="footer-link">Security</button>
     <a href="/verify" class="footer-link">Verify</a>
+    <a href="/tools" class="footer-link">Tools</a>
     <a href="/blog" class="footer-link">Blog</a>
     <a href="https://github.com/tmp0-cc/tmp0-main-component" target="_blank" rel="noopener" class="footer-link">Source code</a>
     <button data-open-modal="privacyModal" class="footer-link">Privacy</button>
@@ -127,6 +128,10 @@
                             <p class="text-sm text-white/50 leading-relaxed"><a href="/transfer" class="modal-link">Direct transfer</a> sends files browser to browser while both tabs stay open. Nothing is stored on our servers.</p>
                         </div>
                         <div class="py-5">
+                            <h3 class="text-sm font-semibold text-white mb-1.5">Can I remove personal data from a file first?</h3>
+                            <p class="text-sm text-white/50 leading-relaxed">The <a href="/tools" class="modal-link">privacy tools</a> remove metadata, black out parts of an image and search a file for personal data, all without an upload. Others show what your browser reveals about you.</p>
+                        </div>
+                        <div class="py-5">
                             <h3 class="text-sm font-semibold text-white mb-1.5">Is there an API?</h3>
                             <p class="text-sm text-white/50 leading-relaxed">Yes — see the <button data-switch-modal="apiModal" class="modal-link cursor-pointer">API reference</button> for endpoints, ShareX setup and the CLI.</p>
                         </div>
@@ -154,6 +159,7 @@
                         <button type="button" data-api-jump="privacy-logs">Statistics and logs</button>
                         <button type="button" data-api-jump="privacy-discord">Discord login</button>
                         <button type="button" data-api-jump="privacy-transfer">Direct transfer</button>
+                        <button type="button" data-api-jump="privacy-tools">Privacy tools</button>
                         <button type="button" data-api-jump="privacy-providers">Service providers</button>
                         <button type="button" data-api-jump="privacy-retention">Deletion</button>
                         <button type="button" data-api-jump="privacy-legal">Your rights</button>
@@ -228,7 +234,7 @@
                             <ul class="text-sm text-white/50 space-y-2">
                                 <li class="modal-li modal-li-dot"><strong class="text-white/70">Other formats</strong> (GIF, TIFF, HEIC/AVIF, camera RAW, Word, Excel, MP3, MP4, ZIP and so on) are stored unchanged, including the files inside an archive.</li>
                                 <li class="modal-li modal-li-dot"><strong class="text-white/70">Large files</strong> are stored unchanged: images over 25 MB and PDFs over 10 MB.</li>
-                                <li class="modal-li modal-li-dot"><strong class="text-white/70">End-to-end encrypted files</strong> cannot be processed. Remove metadata yourself before uploading.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/70">End-to-end encrypted files</strong> cannot be processed. Remove metadata before uploading, for example with our <a href="/tools/metadata" class="modal-link">metadata remover</a>, which runs in your browser.</li>
                                 <li class="modal-li modal-li-dot"><strong class="text-white/70">File size</strong> is not padded and can itself be identifying.</li>
                             </ul>
                         </section>
@@ -318,6 +324,17 @@
                             </ul>
                         </section>
 
+                        <section id="privacy-tools" class="api-section">
+                            <h3 class="text-base font-semibold tracking-tight text-white mb-2">Privacy tools</h3>
+                            <p class="text-sm text-white/60">The <a href="/tools" class="modal-link">privacy tools</a> run in your browser. Files, text and passwords you enter there, and the results, are not sent to us and not stored. Opening one of these pages is a page view like any other.</p>
+                            <p class="text-sm text-white/60 mt-3 mb-3">The tests of your browser only start when you press the button:</p>
+                            <ul class="space-y-2 text-sm text-white/60">
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Browser fingerprint test:</strong> reads properties of your browser and device and shows them to you. They are not sent to us and not stored.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">WebRTC leak test:</strong> your browser asks a STUN server run by Cloudflare for its public address, so Cloudflare sees your IP address. Our server tells your browser the address it sees. The addresses found are not sent to us.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">DNS leak test</strong>, where we offer it: your browser looks up random names that belong to us. Our name server keeps the addresses of the DNS resolvers that ask for them, in memory, for ten minutes. If you run your own resolver, that can be your own address.</li>
+                            </ul>
+                        </section>
+
                         <section id="privacy-providers" class="api-section">
                             <h3 class="text-base font-semibold tracking-tight text-white mb-2">Service providers and recipients</h3>
                             <p class="text-sm text-white/60 mb-3">We do not sell data, and we show no advertising. These providers process data on our behalf (Art. 28 GDPR):</p>
@@ -374,14 +391,14 @@
                             <h3 class="text-base font-semibold tracking-tight text-white mb-2">Purposes and legal bases</h3>
                             <p class="text-sm text-white/60 mb-3">We process personal data under the General Data Protection Regulation (GDPR) and German law:</p>
                             <ul class="space-y-2 text-sm text-white/60 mb-3">
-                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Storing and delivering files and pastes, direct transfers</strong>: to provide the service you ask for (Art. 6 (1) (b) GDPR). For people who only open a link, and for people mentioned in uploads, our legitimate interest in running the service (Art. 6 (1) (f) GDPR).</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Storing and delivering files and pastes, direct transfers, privacy tools</strong>: to provide the service you ask for (Art. 6 (1) (b) GDPR). For people who only open a link, and for people mentioned in uploads, our legitimate interest in running the service (Art. 6 (1) (f) GDPR).</li>
                                 <li class="modal-li modal-li-dot"><strong class="text-white/80">IP addresses, rate limits, blocklist, abuse protection and Cloudflare</strong>: our legitimate interest in a secure and available service (Art. 6 (1) (f) GDPR).</li>
                                 <li class="modal-li modal-li-dot"><strong class="text-white/80">Usage statistics and server log</strong>: our legitimate interest in running and improving the service without tracking people (Art. 6 (1) (f) GDPR).</li>
                                 <li class="modal-li modal-li-dot"><strong class="text-white/80">Transparency log</strong>: our legitimate interest in making our handling of files verifiable (Art. 6 (1) (f) GDPR).</li>
                                 <li class="modal-li modal-li-dot"><strong class="text-white/80">Discord login</strong>: to provide the dashboard you ask for (Art. 6 (1) (b) GDPR).</li>
                                 <li class="modal-li modal-li-dot"><strong class="text-white/80">Email to us</strong>: to answer you (Art. 6 (1) (b) or (f) GDPR). We delete messages once the matter is settled, unless the law or a legal dispute requires us to keep them.</li>
                                 <li class="modal-li modal-li-dot"><strong class="text-white/80">Reports of illegal content and requests from authorities</strong>: to meet legal obligations (Art. 6 (1) (c) GDPR).</li>
-                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Session cookie and browser storage</strong>: needed for functions you use (§ 25 (2) no. 2 TDDDG).</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">Session cookie, browser storage and the tests of your browser</strong>: needed for functions you use (§ 25 (2) no. 2 TDDDG).</li>
                             </ul>
                             <p class="text-sm text-white/60 mb-3">You are not obliged to give us any data. Without an IP address and the content you want to share, the service cannot work. We make no decisions based solely on automated processing that have legal or similarly significant effects on you (Art. 22 GDPR). Automatic blocks after abuse are temporary, and you can write to us about them.</p>
                         </section>
@@ -483,7 +500,8 @@
                                 <li class="modal-li modal-li-dot"><strong class="text-white/80">Files without a password</strong> are processed by the server (hash, metadata removal) and then stored encrypted. The page warns you before such an upload.</li>
                                 <li class="modal-li modal-li-dot"><strong class="text-white/80">Pastes</strong> are text and code shared at <a href="/paste" class="modal-link">tmp0.cc/paste</a>. They are stored as sent. A password on a paste restricts who can open it; it does not encrypt the content.</li>
                                 <li class="modal-li modal-li-dot"><strong class="text-white/80">Direct transfer</strong> sends a file from one browser to another. Our server only helps the two browsers find each other and never receives the file.</li>
-                                <li class="modal-li modal-li-dot"><strong class="text-white/80">The API and the command line tool</strong> offer the same functions to scripts. They are described in the <button data-switch-modal="apiModal" class="modal-link cursor-pointer">API reference</button>.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">The privacy tools</strong> at <a href="/tools" class="modal-link">tmp0.cc/tools</a> prepare files, text and passwords in your browser and test what it reveals. Their results are an aid, not proof: a tool that finds nothing does not show that there is nothing to find. Keep the original of a file you change.</li>
+                                <li class="modal-li modal-li-dot"><strong class="text-white/80">The API and the command line tool</strong> offer the file and paste functions to scripts. They are described in the <button data-switch-modal="apiModal" class="modal-link cursor-pointer">API reference</button>.</li>
                             </ul>
                             <p class="text-sm text-white/60">What exactly is stored, and how files are protected, is set out in the <button data-switch-modal="privacyModal" class="modal-link cursor-pointer">Privacy Policy</button> and under <button data-switch-modal="securityModal" class="modal-link cursor-pointer">Security</button>. Those descriptions are part of how the service works, not a guarantee of a particular level of security.</p>
                         </section>
@@ -699,6 +717,7 @@
                         <button type="button" data-api-jump="api-signed">Signed links</button>
                         <button type="button" data-api-jump="api-events">Live events</button>
                         <button type="button" data-api-jump="api-verify">Verification</button>
+                        <button type="button" data-api-jump="api-leaks">Leak tests</button>
                         <button type="button" data-api-jump="api-limits">Rate limits</button>
                         <button type="button" data-api-jump="api-errors">Errors</button>
                         <button type="button" data-api-jump="api-tools">Tools</button>
@@ -1213,6 +1232,33 @@ data:{"downloadCount":1,"maxDownloads":5,"timestamp":1794402207000}</pre>
                             </div>
                         </section>
 
+                        <!-- ============ Leak tests ============ -->
+                        <section id="api-leaks" class="api-section">
+                            <h3>Leak tests</h3>
+                            <p class="api-lead">The part of the <a href="/tools" class="modal-link">privacy tools</a> that needs a server. The other tools have no API on purpose: they work in your browser, so that files, text and passwords do not have to be sent to us.</p>
+                            <div class="api-table-wrap">
+                                <table class="api-table">
+                                    <thead><tr><th>Endpoint</th><th>Returns</th></tr></thead>
+                                    <tbody>
+                                        <tr><td><code>GET /tools/address</code></td><td>Your public <code>address</code> as this server sees it. An IPv6 address is given as its network, for example <code>2001:db8:1:2::/64</code>.</td></tr>
+                                        <tr><td><code>POST /tools/dns-leak</code></td><td>Starts a DNS test: a <code>token</code> and six <code>names</code> that exist only for this test. No body needed.</td></tr>
+                                        <tr><td><code>GET /tools/dns-leak/{token}</code></td><td>The addresses of the <code>resolvers</code> that have asked for those names so far.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="api-code mt-3">
+<pre><span class="api-prompt">$</span> curl -X POST https://tmp0.cc/api/tools/dns-leak
+
+{ "token": "k3v9…", "names": ["k3v9…0.dns-test.example.org", "…"] }
+
+<span class="api-prompt">$</span> nslookup k3v9…0.dns-test.example.org
+<span class="api-prompt">$</span> curl https://tmp0.cc/api/tools/dns-leak/k3v9…
+
+{ "resolvers": ["192.0.2.53"] }</pre>
+                            </div>
+                            <p class="api-text mt-3">Look the names up with the program you want to test. They have no address, so "not found" is the expected answer. A test is forgotten after ten minutes. An empty list means that no lookup has arrived, or that the token is unknown or has expired; it does not mean that nothing leaks. The DNS routes answer <code>404</code> while the server does not offer the test.</p>
+                        </section>
+
                         <!-- ============ Rate limits ============ -->
                         <section id="api-limits" class="api-section">
                             <h3>Rate limits</h3>
@@ -1228,17 +1274,17 @@ data:{"downloadCount":1,"maxDownloads":5,"timestamp":1794402207000}</pre>
                                         <tr><td>Downloads of one file</td><td class="api-type">50 / min</td><td>Counted per file, across all addresses</td></tr>
                                         <tr><td>Metadata</td><td class="api-type">30 / min</td><td>File and paste info, <code>/v2/files</code>, previews, opening an event stream, ShareX configs</td></tr>
                                         <tr><td>Verification</td><td class="api-type">60 / min</td><td>Transparency log, crypto badges, <code>/v1/signed/verify</code></td></tr>
-                                        <tr><td>Other requests</td><td class="api-type">30 / min</td><td><code>/v1/signed/generate</code>, <code>/v2/config</code>, <code>/v2/stream/status</code></td></tr>
+                                        <tr><td>Other requests</td><td class="api-type">30 / min</td><td><code>/v1/signed/generate</code>, <code>/v2/config</code>, <code>/v2/stream/status</code>, <code>/tools/address</code>, <code>/tools/dns-leak</code></td></tr>
                                     </tbody>
                                 </table>
                             </div>
-                            <p class="api-text mt-3">Over the limit, the answer is <code>429</code>. Uploads, pastes and the verification routes add <code>Retry-After</code> in seconds; uploads and pastes also send <code>X-RateLimit-Limit</code> and <code>X-RateLimit-Remaining</code>. Wait for the time given instead of retrying at once: an address that keeps running into the upload limit is blocked for a while.</p>
+                            <p class="api-text mt-3">Over the limit, the answer is <code>429</code>. Uploads, pastes, the verification routes and the leak tests add <code>Retry-After</code> in seconds; uploads and pastes also send <code>X-RateLimit-Limit</code> and <code>X-RateLimit-Remaining</code>. Wait for the time given instead of retrying at once: an address that keeps running into the upload limit is blocked for a while.</p>
                         </section>
 
                         <!-- ============ Errors ============ -->
                         <section id="api-errors" class="api-section">
                             <h3>Errors</h3>
-                            <p class="api-lead">Errors use HTTP status codes and a JSON body with a readable <code>error</code>. The upload, paste and <code>/v2</code> routes add <code>"success": false</code>.</p>
+                            <p class="api-lead">Errors use HTTP status codes and a JSON body with a readable <code>error</code>. The upload, paste, <code>/v2</code> and <code>/tools</code> routes add <code>"success": false</code>.</p>
                             <div class="api-code mb-4">
 <pre>{ "success": false, "error": "maxDownloads must be at least 1.", "statusCode": 400 }</pre>
                             </div>

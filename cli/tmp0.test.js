@@ -88,6 +88,45 @@ for (const [command, info, content, data] of [
     });
 }
 
+test('sign asks the server for the link', async () => {
+    const { stdout, requests } = await run(['sign', `https://tmp0.cc/d/${ID}`, '-t', '60'],
+        { '/api/v1/signed/generate': '{"signedUrl":"https://tmp0.cc/signed"}' });
+    assert.equal(stdout.trim(), 'https://tmp0.cc/signed');
+    assert.deepEqual(JSON.parse(requests[0].body), { fileId: ID, ttl: 60 });
+
+    const invalid = await run(['sign', ID, '-t', '1h']);
+    assert.equal(invalid.code, 1);
+    assert.deepEqual(invalid.requests, []);
+});
+
+for (const [type, available] of [['snippet', true], ['file', false]]) {
+    test(`delete uses the ${type} route for a ${type}`, async () => {
+        const { code, requests } = await run(['delete', ID, 'token'],
+            { [`/api/snippet/${ID}/info`]: JSON.stringify({ available }), [`/api/${type}/${ID}`]: '{}' });
+        assert.equal(code, 0);
+        assert.equal(requests[1].url, `/api/${type}/${ID}?token=token`);
+    });
+}
+
+test('info shows the fields the server sends, and fails for a missing file', async () => {
+    const info = `/api/file/${ID}/info`;
+    const { stdout } = await run(['info', ID], {
+        [info]: JSON.stringify({ available: true, fileName: 'a.txt', fileSize: 5, contentType: 'text/plain',
+            expiresAt: '2026-12-25T10:00', downloadCount: 0, passwordRequired: true }),
+        [`/api/v1/crypto/manifest/${ID}`]: JSON.stringify({ metadata: { uploadedAt: '2026-12-24T10:00' }, integrity: { hash: 'ab' } })
+    });
+    assert.match(stdout, /a\.txt/);
+    assert.match(stdout, /2026-12-24T10:00/);
+    assert.doesNotMatch(stdout, /undefined/);
+
+    assert.equal((await run(['info', ID], { [info]: '{"available":false,"message":"File not found"}' })).code, 1);
+});
+
+test('verify shows why a check failed', async () => {
+    const { stdout } = await run(['verify', ID], { [`/api/v1/transparency/verify/${ID}`]: '{"valid":false,"message":"no entry"}' });
+    assert.match(stdout, /Reason: no entry/);
+});
+
 test('download sends the server password as a form field', async () => {
     const { stdout, requests } = await run(['download', ID, '-s', 'p&w'],
         { [`/api/file/${ID}/info`]: '{"available":true}', [`/api/file/${ID}/download`]: 'plain' });

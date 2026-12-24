@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <title th:text="${tool.name + ' — tmp0.cc'}">Tool — tmp0.cc</title>
+    <meta name="description" th:content="${tool.summary + '. No upload, no account.'}">
+    <link rel="canonical" th:href="${'https://tmp0.cc/tools/' + tool.slug}">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/solid.min.css">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/fontawesome.min.css">
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <link rel="stylesheet" href="/css/tools.css?v=1">
+    <!-- Last in head so utilities win over the rules above, as they did when the Tailwind
+         script injected its styles at runtime. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+    <main class="flex-1 px-6 pt-10 pb-16 relative z-10">
+        <div class="tool" id="tool" th:data-tool="${tool.slug}">
+            <a href="/" class="home-link mb-10" aria-label="tmp0.cc start page" th:insert="~{fragments/modals :: mark}"></a>
+            <p class="text-sm mb-3"><a href="/tools" class="footer-link">All privacy tools</a></p>
+            <h1 class="text-3xl font-semibold leading-tight tracking-tight mb-3" th:text="${tool.name}"></h1>
+            <noscript><p class="notice mb-6">This tool runs in your browser and needs JavaScript.</p></noscript>
+            <th:block th:insert="~{fragments/tools :: __${tool.slug}__}"></th:block>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/modals :: footer}"></footer>
+
+    <div th:replace="~{fragments/modals :: modals}"></div>
+    <script th:replace="~{fragments/modals :: modalScript}" th:attr="nonce=${cspNonce}"></script>
+</body>
+</html>

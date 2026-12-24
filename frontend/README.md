@@ -21,6 +21,10 @@ Afterwards bump the `?v=` of `/css/tailwind.css` in the templates, because stati
 for 30 days. Class names assembled at runtime are invisible to the scanner and belong in the
 `safelist` in `tailwind.config.js`.
 
+## Testing the privacy tools
+
+`node --test frontend/tools.test.mjs` from the repository root. It needs Node, but no packages.
+
 ## Vendored libraries
 
 They live in `src/main/resources/static/vendor`, unmodified except for the note at the end of
@@ -32,6 +36,10 @@ They live in `src/main/resources/static/vendor`, unmodified except for the note 
 | argon2-browser | 1.18.0 | npm `argon2-browser` |
 | qr-code-styling | 1.9.2 | npm `qr-code-styling` |
 | Font Awesome Free | 6.5.1 | npm `@fortawesome/fontawesome-free` |
+| hash-wasm | 4.13.0 | npm `hash-wasm`, only the four builds in use |
+| pdf-lib | 1.17.1 | npm `pdf-lib` |
+| PDF.js | 6.5.438 | npm `pdfjs-dist`, the legacy build |
+| EFF large wordlist | 2016-07-18 | https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt |
 | Prism | 1.30.0 | npm `prismjs`; `prism.min.js` from cdnjs, which is its only source for that build |
 | Inter, JetBrains Mono | as served by Google Fonts | Google Fonts CSS and font files, requested with a current Chrome user agent |
 

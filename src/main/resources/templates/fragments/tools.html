@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<!-- One fragment per privacy tool, named like its slug in ToolController -->
+
+<!-- The box a file is dropped on. It is a label, so a click or the Enter key opens the file dialog -->
+<label th:fragment="drop(hint)" class="tool-drop">
+    <input type="file" id="file" class="sr-only">
+    <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>
+    <strong id="fileLabel">Choose a file or drop it here</strong>
+    <span id="fileHint" th:text="${hint}"></span>
+</label>
+
+<th:block th:fragment="metadata">
+    <p class="tool-lead">Photos and documents carry more than what you see: where a picture was taken, on which device, who wrote a text. Look at it, then save a copy without it.</p>
+    <label th:replace="~{:: drop('JPEG, PNG, WebP, PDF, Word, Excel, PowerPoint, OpenDocument. Up to 200 MB')}"></label>
+    <p id="status" class="tool-status" role="status"></p>
+    <div id="result" class="hidden">
+        <div id="found"></div>
+        <button id="clean" class="btn-primary tool-button text-black">Save a copy without metadata</button>
+    </div>
+    <ul class="tool-notes">
+        <li class="modal-li modal-li-dot">Pictures are not re-encoded, so their quality stays the same. The rotation is kept, or phone photos would lie on their side.</li>
+        <li class="modal-li modal-li-dot">In documents, the names on comments and tracked changes are removed too. The comments and changes themselves stay.</li>
+        <li class="modal-li modal-li-dot">The visible content is not changed. The <a href="/tools/scanner" class="modal-link">scanner</a> looks for personal data in the text, the <a href="/tools/redactor" class="modal-link">redactor</a> covers parts of an image.</li>
+        <li class="modal-li modal-li-dot">Of pictures, only what is needed to show them is kept. Documents are cleaned in the places known to hold such data; an unusual program may use others.</li>
+        <li class="modal-li modal-li-dot">A digital signature in a PDF or Office file is no longer valid afterwards.</li>
+    </ul>
+    <script src="/vendor/jszip/3.10.2/jszip.min.js" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/vendor/pdf-lib/1.17.1/pdf-lib.min.js" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/common.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/inspect.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/metadata.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+</th:block>
+
+<th:block th:fragment="scanner">
+    <p class="tool-lead">Looks for things you may not want to share: contact and bank details, passwords and keys, hidden comments, locations and author names.</p>
+    <label th:replace="~{:: drop('Text and code, PDF, Word, Excel, PowerPoint, OpenDocument, JPEG, PNG, WebP. Up to 200 MB')}"></label>
+    <p id="status" class="tool-status" role="status"></p>
+    <div id="result" class="hidden"></div>
+    <ul class="tool-notes">
+        <li class="modal-li modal-li-dot"><strong>No findings does not mean the file is safe.</strong> The scanner searches for known patterns. It does not recognise names, addresses or the meaning of a text.</li>
+        <li class="modal-li modal-li-dot">Text inside pictures, including scanned pages, is not read.</li>
+        <li class="modal-li modal-li-dot">It does not look for malware.</li>
+    </ul>
+    <script src="/vendor/jszip/3.10.2/jszip.min.js" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/vendor/pdf-lib/1.17.1/pdf-lib.min.js" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/common.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/inspect.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/scanner.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+</th:block>
+
+<th:block th:fragment="redactor">
+    <p class="tool-lead">Drag over the parts nobody should see. The saved picture has solid black there instead of the original pixels, so nothing can be recovered from under it.</p>
+    <label th:replace="~{:: drop('JPEG, PNG, WebP or another image your browser can show')}"></label>
+    <p id="status" class="tool-status" role="status"></p>
+    <div id="result" class="hidden">
+        <div id="stage" class="redact-stage"><canvas id="canvas" aria-label="Your picture"></canvas></div>
+        <div class="tool-row">
+            <button id="addBox" class="btn-secondary tool-button">Add a box</button>
+            <button id="undo" class="btn-secondary tool-button" disabled>Undo</button>
+            <button id="save" class="btn-primary tool-button text-black" disabled>Save redacted image</button>
+        </div>
+        <p class="tool-small">With the keyboard: add a box, move it with the arrow keys, resize it with Shift and the arrow keys, remove it with Delete.</p>
+    </div>
+    <ul class="tool-notes">
+        <li class="modal-li modal-li-dot">There is no blur or pixelate option on purpose. Both can sometimes be reversed.</li>
+        <li class="modal-li modal-li-dot">The saved picture is a new file without the metadata of the original. Of an animation, only the first frame is kept.</li>
+        <li class="modal-li modal-li-dot">Think about what is still visible around a box: the length of a word or a reflection can give it away.</li>
+    </ul>
+    <script src="/js/tools/common.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/redactor.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+</th:block>
+
+<th:block th:fragment="file-encryption">
+    <p class="tool-lead">Choose any file to encrypt it with a password. Choose a file that was encrypted here to get the original back.</p>
+    <label th:replace="~{:: drop('Up to 2 GB, as far as the memory of your device allows')}"></label>
+    <form id="form" class="tool-form" autocomplete="off">
+        <div>
+            <label for="password">Password</label>
+            <input type="password" id="password" class="input-modern" autocomplete="new-password" required>
+        </div>
+        <div id="repeatRow">
+            <label for="repeat">Repeat password</label>
+            <input type="password" id="repeat" class="input-modern" autocomplete="new-password">
+        </div>
+        <label class="tool-check"><input type="checkbox" id="show"> Show password</label>
+        <p id="weak" class="notice hidden">This password looks easy to guess. The <a href="/tools/passphrase" class="modal-link">passphrase generator</a> makes a strong one.</p>
+        <button id="go" class="btn-primary tool-button text-black" disabled>Encrypt</button>
+    </form>
+    <p id="status" class="tool-status" role="status"></p>
+    <ul class="tool-notes">
+        <li class="modal-li modal-li-dot"><strong>Without the password the file is lost.</strong> Nobody can reset it, we do not have it.</li>
+        <li class="modal-li modal-li-dot">AES-256-GCM, with a key made from your password by Argon2id. It is the same format tmp0 uses for uploads with a password.</li>
+        <li class="modal-li modal-li-dot">The name of the encrypted file is not hidden, and its size shows how large the original is.</li>
+    </ul>
+    <script th:replace="~{:: argon2}"></script>
+    <script src="/js/crypto.js?v=2" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/common.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/encryption.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+</th:block>
+
+<script th:fragment="argon2" src="/vendor/argon2-browser/1.18.0/argon2-bundled.min.js" th:attr="nonce=${cspNonce}" defer></script>
+
+<th:block th:fragment="text-encryption">
+    <p class="tool-lead">Encrypt a message and send the result by mail or chat. The other person pastes it here and enters the same password.</p>
+    <form id="form" class="tool-form" autocomplete="off">
+        <div>
+            <label for="text">Text to encrypt or decrypt</label>
+            <textarea id="text" class="input-modern" rows="7" spellcheck="false" required></textarea>
+        </div>
+        <div>
+            <label for="password">Password</label>
+            <input type="password" id="password" class="input-modern" autocomplete="new-password" required>
+        </div>
+        <label class="tool-check"><input type="checkbox" id="show"> Show password</label>
+        <p id="weak" class="notice hidden">This password looks easy to guess. The <a href="/tools/passphrase" class="modal-link">passphrase generator</a> makes a strong one.</p>
+        <button id="go" class="btn-primary tool-button text-black">Encrypt</button>
+    </form>
+    <p id="status" class="tool-status" role="status"></p>
+    <div id="result" class="tool-form hidden">
+        <div>
+            <label for="output" id="outputLabel">Encrypted text</label>
+            <textarea id="output" class="input-modern" rows="7" readonly spellcheck="false"></textarea>
+        </div>
+        <button id="copy" class="btn-secondary tool-button">Copy</button>
+    </div>
+    <ul class="tool-notes">
+        <li class="modal-li modal-li-dot">Send the password another way than the message, for example by phone.</li>
+        <li class="modal-li modal-li-dot">AES-256-GCM, with a key made from your password by Argon2id. The result is that data as Base64 text.</li>
+    </ul>
+    <script th:replace="~{:: argon2}"></script>
+    <script src="/js/crypto.js?v=2" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/common.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/encryption.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+</th:block>
+
+<th:block th:fragment="password">
+    <p class="tool-lead">For accounts you keep in a password manager. For a password you have to remember, take a <a href="/tools/passphrase" class="modal-link">passphrase</a>.</p>
+    <output id="secret" class="tool-secret" aria-live="polite"></output>
+    <p id="strength" class="tool-small"></p>
+    <div class="tool-row">
+        <button id="copy" class="btn-primary tool-button text-black">Copy</button>
+        <button id="again" class="btn-secondary tool-button">Generate another</button>
+    </div>
+    <div class="tool-form" id="options">
+        <div>
+            <label for="length">Length: <span id="lengthValue">20</span></label>
+            <input type="range" id="length" min="8" max="64" value="20">
+        </div>
+        <label class="tool-check"><input type="checkbox" id="lower" checked> Lowercase letters (a–z)</label>
+        <label class="tool-check"><input type="checkbox" id="upper" checked> Uppercase letters (A–Z)</label>
+        <label class="tool-check"><input type="checkbox" id="digits" checked> Numbers (0–9)</label>
+        <label class="tool-check"><input type="checkbox" id="symbols" checked> Symbols (!@#$…)</label>
+        <label class="tool-check"><input type="checkbox" id="clear"> Leave out characters that look alike (l, 1, I, O, 0)</label>
+    </div>
+    <script src="/js/tools/common.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/generators.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+</th:block>
+
+<th:block th:fragment="passphrase">
+    <p class="tool-lead">Random words for passwords you type or say out loud, such as the one for an encrypted file.</p>
+    <output id="secret" class="tool-secret" aria-live="polite"></output>
+    <p id="strength" class="tool-small"></p>
+    <div class="tool-row">
+        <button id="copy" class="btn-primary tool-button text-black" disabled>Copy</button>
+        <button id="again" class="btn-secondary tool-button" disabled>Generate another</button>
+    </div>
+    <div class="tool-form" id="options">
+        <div>
+            <label for="length">Words: <span id="lengthValue">6</span></label>
+            <input type="range" id="length" min="4" max="12" value="6">
+        </div>
+        <div>
+            <label for="separator">Between the words</label>
+            <select id="separator" class="input-modern">
+                <option value="-">Hyphen</option>
+                <option value=" ">Space</option>
+                <option value=".">Full stop</option>
+                <option value="_">Underscore</option>
+            </select>
+        </div>
+        <label class="tool-check"><input type="checkbox" id="capital"> Start words with a capital letter</label>
+        <label class="tool-check"><input type="checkbox" id="number"> Add a number</label>
+    </div>
+    <ul class="tool-notes">
+        <li class="modal-li modal-li-dot">Take the words as they come. A phrase you change until you like it is easier to guess.</li>
+        <li class="modal-li modal-li-dot">Words from the <a href="https://www.eff.org/deeplinks/2016/07/new-wordlists-random-passphrases" target="_blank" rel="noopener" class="modal-link">EFF large wordlist</a> (7,776 words), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="modal-link">CC BY 4.0</a>.</li>
+    </ul>
+    <script src="/js/tools/common.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/generators.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+</th:block>
+
+<th:block th:fragment="hash">
+    <p class="tool-lead">A hash is the fingerprint of a file or text. Publish it with a file, and others can tell whether they received the same one.</p>
+    <label th:replace="~{:: drop('Any type and size')}"></label>
+    <div class="tool-form">
+        <div>
+            <label for="text">Or enter a text</label>
+            <textarea id="text" class="input-modern" rows="3" spellcheck="false"></textarea>
+        </div>
+    </div>
+    <p id="status" class="tool-status" role="status"></p>
+    <dl id="result" class="tool-hashes hidden"></dl>
+    <ul class="tool-notes">
+        <li class="modal-li modal-li-dot">To compare a file with a hash you were given, use the <a href="/tools/integrity" class="modal-link">integrity checker</a>.</li>
+        <li class="modal-li modal-li-dot">A hash is not encryption: short or common texts can be found by trying them out.</li>
+    </ul>
+    <th:block th:replace="~{:: hashing}"></th:block>
+</th:block>
+
+<th:block th:fragment="integrity">
+    <p class="tool-lead">Check that a file you received is exactly the one that was published. You need the checksum from a source you trust.</p>
+    <label th:replace="~{:: drop('Any type and size')}"></label>
+    <div class="tool-form">
+        <div>
+            <label for="expected">Expected checksum, or the content of a checksum file</label>
+            <textarea id="expected" class="input-modern font-mono" rows="3" spellcheck="false"></textarea>
+        </div>
+    </div>
+    <p id="status" class="tool-status" role="status"></p>
+    <div id="result" class="hidden"></div>
+    <ul class="tool-notes">
+        <li class="modal-li modal-li-dot">SHA-256, SHA-512, SHA3-256, SHA3-512 and BLAKE3 are recognised on their own.</li>
+        <li class="modal-li modal-li-dot">A checksum from the same place as the file only shows that the download is complete. Someone who can replace the file there can replace the checksum too.</li>
+        <li class="modal-li modal-li-dot">For a file from tmp0, <a href="/verify" class="modal-link">Verify</a> also looks it up in our transparency log.</li>
+    </ul>
+    <th:block th:replace="~{:: hashing}"></th:block>
+</th:block>
+
+<th:block th:fragment="fingerprint">
+    <p class="tool-lead">Websites can recognise a browser by its properties, without cookies and even after you delete them. See which ones yours reveals.</p>
+    <button id="go" class="btn-primary tool-button text-black">Start the test</button>
+    <p id="status" class="tool-status" role="status"></p>
+    <div id="result" class="tool-tests"></div>
+    <ul class="tool-notes">
+        <li class="modal-li modal-li-dot">Everything is read and shown in your browser. We do not receive or store your fingerprint.</li>
+        <li class="modal-li modal-li-dot">Run the test again in a private window, or after a restart. If the combined value is the same, a website could link the two visits by it.</li>
+        <li class="modal-li modal-li-dot">We cannot say how many others share your fingerprint, because we do not collect any. Real trackers may read more than this test does.</li>
+        <li class="modal-li modal-li-dot">Tor Browser, Brave and Firefox with strict tracking protection reduce this. Many extensions make you stand out more, not less.</li>
+    </ul>
+    <script src="/js/tools/common.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/fingerprint.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+</th:block>
+
+<th:block th:fragment="webrtc">
+    <p class="tool-lead">WebRTC connects browsers directly, for example in video calls. Websites can use it to learn addresses that a VPN or proxy is meant to hide.</p>
+    <button id="go" class="btn-primary tool-button text-black">Start the test</button>
+    <p id="status" class="tool-status" role="status"></p>
+    <div id="result" class="tool-tests" aria-live="polite"></div>
+    <ul class="tool-notes">
+        <li class="modal-li modal-li-dot">Turn your VPN on before the test. Without one, there is nothing to leak.</li>
+        <li class="modal-li modal-li-dot">For the test, your browser contacts a STUN server run by Cloudflare, which sees your IP address. The result stays in your browser.</li>
+        <li class="modal-li modal-li-dot">If an address leaks, look for a WebRTC setting in your VPN or browser. Switching WebRTC off also stops video calls and our <a href="/transfer" class="modal-link">direct transfer</a>.</li>
+    </ul>
+    <th:block th:replace="~{:: leaks}"></th:block>
+</th:block>
+
+<th:block th:fragment="dns-leak">
+    <p class="tool-lead">Before a page opens, a DNS resolver looks up its address and so learns which sites you visit. See which resolvers work for you.</p>
+    <button id="go" class="btn-primary tool-button text-black">Start the test</button>
+    <p id="status" class="tool-status" role="status"></p>
+    <div id="result" class="tool-tests" aria-live="polite"></div>
+    <ul class="tool-notes">
+        <li class="modal-li modal-li-dot">Run the test once without and once with your VPN. If the same resolvers show up both times, your DNS goes past the VPN, unless you chose that DNS service yourself.</li>
+        <li class="modal-li modal-li-dot">Your browser looks up six names made for this test. Our name server notes who asks for them, in memory, for ten minutes.</li>
+        <li class="modal-li modal-li-dot">This tests your browser. If it uses its own secure DNS, other programs on your device may ask a different resolver.</li>
+        <li class="modal-li modal-li-dot">The addresses can differ from the ones in your settings: large DNS services ask from many machines.</li>
+    </ul>
+    <th:block th:replace="~{:: leaks}"></th:block>
+</th:block>
+
+<th:block th:fragment="leaks">
+    <script src="/js/tools/common.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/leaks.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+</th:block>
+
+<th:block th:fragment="hashing">
+    <script src="/vendor/hash-wasm/4.13.0/sha256.umd.min.js" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/vendor/hash-wasm/4.13.0/sha512.umd.min.js" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/vendor/hash-wasm/4.13.0/sha3.umd.min.js" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/vendor/hash-wasm/4.13.0/blake3.umd.min.js" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/common.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/hash.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+</th:block>
+</html>

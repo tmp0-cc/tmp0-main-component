@@ -14,6 +14,8 @@ Temporary file and text sharing without an account. This is the source code behi
 | Question | Code |
 |---|---|
 | How does the browser encrypt? | `src/main/resources/static/js/crypto.js`, `upload.js`, `download.js` |
+| How do the privacy tools work? | `src/main/resources/static/js/tools`, tested by `frontend/tools.test.mjs` |
+| Who answers the DNS leak test? | `src/main/java/cc/tmp0/service/DnsLeakService.java` |
 | How does the command line tool encrypt? | `cli/tmp0.js` |
 | How does the server encrypt and store? | `src/main/java/cc/tmp0/security/FileEncryptionService.java`, `service/FileStorageService.java`, `service/BlobStore.java` |
 | What happens to IP addresses? | `src/main/java/cc/tmp0/security/RateLimiterService.java`, `AbuseDetectionService.java`, `BotPatternService.java`, `util/IpUtils.java` |

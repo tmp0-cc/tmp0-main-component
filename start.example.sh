@@ -32,6 +32,9 @@ DISCORD_CLIENT_SECRET=
 # Factor on the bot detection thresholds, above 1 = more lenient; keep yours private
 DETECTION_TOLERANCE=1.0
 CLAMAV_ENABLED=false
+# DNS leak test; empty = off, needs two DNS records and UDP port 53, see application.yml
+DNS_TEST_ZONE=
+DNS_TEST_NAMESERVER=
 # true only behind a reverse proxy or CDN, see application.yml
 TRUST_PROXY_HEADERS=false
 EOF

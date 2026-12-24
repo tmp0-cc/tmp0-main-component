@@ -77,6 +77,27 @@
             transition: transform 0.15s ease;
         }
         .home-pin:hover .home-pin-arrow { transform: translateX(2px); }
+
+        /* The way to the privacy tools, away from the three buttons this page is about */
+        .home-tools {
+            position: absolute;
+            top: calc(1.25rem + env(safe-area-inset-top, 0px));
+            right: calc(1.5rem + env(safe-area-inset-right, 0px));
+            z-index: 20;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5625rem 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 9999px;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            line-height: 1.25rem;
+            color: rgba(255, 255, 255, 0.85);
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+        .home-tools:hover { background-color: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.35); color: #ffffff; }
+        .home-tools i { color: rgba(255, 255, 255, 0.6); }
     </style>
     <!-- Last in head so utilities win over the rules above, as they did when the Tailwind
          script injected its styles at runtime. Built from frontend/, see its README. -->
@@ -93,6 +114,8 @@
             </div>
         </div>
     </div>
+
+    <a href="/tools" class="home-tools"><i class="fa-solid fa-user-shield" aria-hidden="true"></i>Privacy tools</a>
 
     <main class="flex-1 flex flex-col justify-center items-center text-center px-6 py-20 relative z-10">
         <div class="w-16 h-16 mb-8" th:insert="~{fragments/modals :: mark}"></div>

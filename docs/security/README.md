@@ -21,6 +21,7 @@ Transparency documentation covering:
 - **"What we can see"** - Data accessible to tmp0.cc
 - **"What we cannot see"** - Data that is cryptographically protected
 - Per-encryption-tier visibility breakdown
+- Privacy tools: what each one sends, and to whom
 - Operator transparency commitment
 
 ### 3. [Encryption Tiers](./ENCRYPTION-TIERS.md)
@@ -80,6 +81,9 @@ GET /api/v1/transparency/sth      - Signed Tree Head
 GET /api/v1/transparency/public-log - Recent log entries
 GET /api/v1/transparency/verify/{fileId} - Verify the entry of a file
 ```
+
+The text and file encryption under `/tools` uses the same E2EE format as uploads (see the whitepaper);
+encrypted text is that format in Base64.
 
 ---
 

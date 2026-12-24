@@ -1,0 +1,68 @@
+/* The privacy tools (/tools/...). Loaded by tool.html only. */
+
+.tool { color-scheme: dark; width: 100%; max-width: 40rem; margin: 0 auto; }
+.tool-lead { margin-bottom: 1.75rem; font-size: 0.9375rem; line-height: 1.6; color: rgba(255, 255, 255, 0.6); }
+.tool-small { margin-top: 0.625rem; font-size: 0.8125rem; line-height: 1.5; color: rgba(255, 255, 255, 0.55); }
+
+.tool-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 2.25rem 1.5rem;
+    border: 2px dashed rgba(255, 255, 255, 0.14);
+    border-radius: 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.tool-drop:hover, .tool-drop.is-over { border-color: rgba(255, 255, 255, 0.35); background-color: rgba(255, 255, 255, 0.03); }
+.tool-drop:focus-within { border-color: #ffffff; }
+.tool-drop i { margin-bottom: 0.375rem; font-size: 1.375rem; color: rgba(255, 255, 255, 0.5); }
+.tool-drop strong { max-width: 100%; font-size: 0.9375rem; font-weight: 600; overflow-wrap: anywhere; }
+.tool-drop span { font-size: 0.8125rem; line-height: 1.5; color: rgba(255, 255, 255, 0.55); }
+
+.tool-status { min-height: 1.25rem; margin: 1.25rem 0; font-size: 0.875rem; line-height: 1.5; color: rgba(255, 255, 255, 0.75); }
+.tool-status.is-error { color: #fca5a5; }
+
+.tool-button { padding: 0.75rem 1.375rem; border-radius: 9999px; font-size: 0.875rem; font-weight: 600; }
+.tool-button:disabled { opacity: 0.4; cursor: not-allowed; }
+.tool-button:focus-visible, .tool-form input:focus-visible, .redact-box:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+.tool-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+
+.tool-form { display: grid; justify-items: start; gap: 1rem; margin-top: 1.5rem; }
+.tool-form > div { width: 100%; }
+.tool-form > div > label { display: block; margin-bottom: 0.5rem; font-size: 0.8125rem; color: rgba(255, 255, 255, 0.7); }
+.tool-form .input-modern { width: 100%; padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.9375rem; color: #ffffff; }
+.tool-form .input-modern:focus-visible { border-color: rgba(255, 255, 255, 0.6); }
+.tool-form textarea { resize: vertical; }
+.tool-form input[type=range] { width: 100%; accent-color: #e8e8e8; }
+.tool-check { display: flex; align-items: center; gap: 0.625rem; font-size: 0.875rem; color: rgba(255, 255, 255, 0.8); cursor: pointer; }
+.tool-check input { width: 1.125rem; height: 1.125rem; accent-color: #e8e8e8; }
+
+.tool-notes { display: grid; gap: 0.5rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.8125rem; line-height: 1.6; color: rgba(255, 255, 255, 0.55); }
+.tool-notes strong { font-weight: 600; color: rgba(255, 255, 255, 0.8); }
+
+.tool-secret { display: block; min-height: 4.5rem; padding: 1.25rem; border-radius: 1rem; background-color: rgba(255, 255, 255, 0.05); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.125rem; line-height: 1.75; overflow-wrap: anywhere; user-select: all; }
+
+.tool-hashes { display: grid; gap: 1rem; }
+.tool-hashes dt { display: flex; justify-content: space-between; margin-bottom: 0.25rem; font-size: 0.8125rem; color: rgba(255, 255, 255, 0.6); }
+.tool-hashes dd { padding: 0.75rem 1rem; border-radius: 0.75rem; background-color: rgba(255, 255, 255, 0.05); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8125rem; line-height: 1.6; overflow-wrap: anywhere; }
+.tool-hashes button { text-decoration: underline; text-underline-offset: 3px; }
+.tool-hashes button:hover { color: #ffffff; }
+
+/* Findings of the metadata viewer and the scanner */
+.tool-found { margin-bottom: 1.75rem; }
+.tool-found h2 { margin-bottom: 0.5rem; font-size: 1rem; font-weight: 600; }
+.tool-found dl > div { display: grid; grid-template-columns: 11rem 1fr; gap: 1rem; padding: 0.5rem 0; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.8125rem; line-height: 1.5; }
+.tool-found dt { color: rgba(255, 255, 255, 0.55); }
+.tool-found dd { min-width: 0; overflow-wrap: anywhere; color: rgba(255, 255, 255, 0.9); }
+.tool-lines, .tool-tests dd { white-space: pre-line; }
+@media (max-width: 480px) { .tool-found dl > div { grid-template-columns: 1fr; gap: 0.125rem; } }
+
+.tool-verdict { font-size: 0.9375rem; line-height: 1.6; }
+.tool-verdict strong { display: block; margin-bottom: 0.25rem; font-size: 1.125rem; }
+
+.redact-stage { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; touch-action: none; cursor: crosshair; user-select: none; }
+.redact-stage canvas { display: block; max-width: 100%; max-height: 75vh; border-radius: 0.5rem; }
+.redact-box { position: absolute; background-color: #000000; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5); pointer-events: none; }

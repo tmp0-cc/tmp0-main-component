@@ -6,7 +6,7 @@
  * Features:
  * - Full E2EE encryption (Argon2id + AES-256-GCM)
  * - Pipe support (stdin/stdout)
- * - Signed URL verification
+ * - Signed download links
  * - Transparency log verification
  *
  * Usage:
@@ -232,40 +232,6 @@ function generateCryptoBadge(fileData, isEncrypted, password = null) {
     };
 
     return badge;
-}
-
-/**
- * Verify signed URL
- */
-function verifySignedUrl(url, secret) {
-    const urlObj = new URL(url);
-    const signature = urlObj.searchParams.get('sig');
-    const expires = urlObj.searchParams.get('exp');
-
-    if (!signature || !expires) {
-        return { valid: false, reason: 'Missing signature or expiration' };
-    }
-
-    // Check expiration
-    const expiresAt = parseInt(expires, 10);
-    if (Date.now() > expiresAt * 1000) {
-        return { valid: false, reason: 'URL has expired' };
-    }
-
-    // Verify signature
-    const baseUrl = url.split('?')[0];
-    const dataToSign = `${baseUrl}:${expires}`;
-    const expectedSig = crypto.createHmac('sha256', secret)
-        .update(dataToSign)
-        .digest('hex');
-
-    const sigBuf = Buffer.from(signature);
-    const expectedBuf = Buffer.from(expectedSig);
-    if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
-        return { valid: false, reason: 'Invalid signature' };
-    }
-
-    return { valid: true, expiresAt: new Date(expiresAt * 1000) };
 }
 
 /**
@@ -522,6 +488,10 @@ async function infoCommand(fileId, options) {
             throw new Error('File not found or expired');
         }
         const info = await infoResponse.json();
+        // The server answers 200 for a missing file as well
+        if (!info.available) {
+            throw new Error(info.message || 'File not found or expired');
+        }
 
         // Get crypto manifest
         const manifestResponse = await fetch(`${host}/api/v1/crypto/manifest/${fileId}`);
@@ -545,11 +515,11 @@ async function infoCommand(fileId, options) {
             console.log('');
             console.log(chalk.bold.underline('File Information'));
             console.log('');
-            console.log(chalk.bold('File ID:       ') + info.fileId);
-            console.log(chalk.bold('Filename:      ') + info.originalFileName);
+            console.log(chalk.bold('File ID:       ') + fileId);
+            console.log(chalk.bold('Filename:      ') + info.fileName);
             console.log(chalk.bold('Size:          ') + formatBytes(info.fileSize));
             console.log(chalk.bold('Content Type:  ') + info.contentType);
-            console.log(chalk.bold('Uploaded:      ') + info.uploadedAt);
+            console.log(chalk.bold('Uploaded:      ') + (manifest?.metadata?.uploadedAt || 'N/A'));
             console.log(chalk.bold('Expires:       ') + info.expiresAt);
             console.log(chalk.bold('Downloads:     ') + `${info.downloadCount}${info.maxDownloads ? '/' + info.maxDownloads : ''}`);
 
@@ -557,7 +527,7 @@ async function infoCommand(fileId, options) {
             console.log(chalk.bold.underline('Security'));
             console.log('');
             console.log(chalk.bold('E2EE:          ') + (info.clientEncrypted ? chalk.green('Yes') : chalk.yellow('No (server-encrypted)')));
-            console.log(chalk.bold('Password:      ') + (info.passwordProtected ? chalk.green('Yes') : 'No'));
+            console.log(chalk.bold('Password:      ') + (info.passwordRequired ? chalk.green('Yes') : 'No'));
             console.log(chalk.bold('Burn on Read:  ') + (info.burnAfterReading ? chalk.red('Yes') : 'No'));
 
             if (manifest) {
@@ -615,7 +585,7 @@ async function verifyCommand(fileId, options) {
             spinner.fail('Verification failed!');
             console.log('');
             console.log(chalk.red.bold('Integrity check failed!'));
-            console.log(chalk.red('Reason: ' + result.reason));
+            console.log(chalk.red('Reason: ' + result.message));
         }
 
         if (options.json) {
@@ -632,20 +602,29 @@ async function verifyCommand(fileId, options) {
 /**
  * Delete command
  */
-async function deleteCommand(fileId, deleteToken, options) {
+async function deleteCommand(id, deleteToken, options) {
     const host = options.host || DEFAULT_HOST;
-    const spinner = ora('Deleting file...').start();
+    const spinner = ora('Deleting...').start();
 
     try {
-        const response = await fetch(`${host}/api/file/${fileId}?token=${deleteToken}`, {
+        // File and paste IDs look the same. Asking first keeps a paste from counting as a failed file deletion.
+        const infoResponse = await fetch(`${host}/api/snippet/${id}/info`);
+        const info = await infoResponse.json().catch(() => ({}));
+        if (!infoResponse.ok) {
+            throw new Error(info.error || 'Invalid ID');
+        }
+        const type = info.available ? 'snippet' : 'file';
+
+        const response = await fetch(`${host}/api/${type}/${id}?${new URLSearchParams({ token: deleteToken })}`, {
             method: 'DELETE'
         });
 
         if (!response.ok) {
-            throw new Error('Delete failed - invalid token or file not found');
+            const body = await response.json().catch(() => ({}));
+            throw new Error(body.error || 'Invalid delete token, or nothing found under this ID');
         }
 
-        spinner.succeed('File deleted successfully!');
+        spinner.succeed(info.available ? 'Paste deleted successfully!' : 'File deleted successfully!');
 
     } catch (error) {
         spinner.fail('Delete failed');
@@ -655,27 +634,37 @@ async function deleteCommand(fileId, deleteToken, options) {
 }
 
 /**
- * Sign URL command
+ * Sign command - the server creates the link, because only it has the signing key
  */
-async function signUrlCommand(url, options) {
-    const secret = options.secret || process.env.TMP0_SIGNING_SECRET;
+async function signCommand(fileIdOrUrl, options) {
+    const host = options.host || DEFAULT_HOST;
+    const spinner = ora('Creating signed link...').start();
 
-    if (!secret) {
-        console.error(chalk.red('Signing secret required. Use --secret or TMP0_SIGNING_SECRET env var'));
+    try {
+        const ttl = options.ttl === undefined ? undefined : Number(options.ttl);
+        if (ttl !== undefined && !Number.isInteger(ttl)) {
+            throw new Error('--ttl must be a whole number of seconds');
+        }
+        const fileId = fileIdOrUrl.split(/[?#]/)[0].split('/').filter(Boolean).pop();
+
+        const response = await fetch(`${host}/api/v1/signed/generate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fileId, ttl })
+        });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(body.error || 'File not found or expired');
+        }
+
+        spinner.succeed('Signed link created!');
+        console.log(body.signedUrl);
+
+    } catch (error) {
+        spinner.fail('Signing failed');
+        console.error(chalk.red(error.message));
         process.exit(1);
     }
-
-    const expires = Math.floor(Date.now() / 1000) + (parseInt(options.ttl) || 3600);
-    const baseUrl = url.split('?')[0];
-    const dataToSign = `${baseUrl}:${expires}`;
-
-    const signature = crypto.createHmac('sha256', secret)
-        .update(dataToSign)
-        .digest('hex');
-
-    const signedUrl = `${url}${url.includes('?') ? '&' : '?'}sig=${signature}&exp=${expires}`;
-
-    console.log(signedUrl);
 }
 
 /**
@@ -701,7 +690,6 @@ async function manifestCommand(options) {
             console.log(chalk.bold.underline('tmp0.cc Crypto Manifest'));
             console.log('');
             console.log(chalk.bold('Version:           ') + manifest.version);
-            console.log(chalk.bold('Last Updated:      ') + manifest.lastUpdated);
             console.log('');
             console.log(chalk.bold.underline('E2EE (Client-Side)'));
             console.log(chalk.dim('Algorithm:         ') + manifest.e2ee.algorithm);
@@ -958,7 +946,7 @@ async function main() {
 
     // Delete command
     program
-        .command('delete <fileId> <deleteToken>')
+        .command('delete <id> <deleteToken>')
         .alias('rm')
         .description('Delete a file or paste')
         .option('--host <url>', 'Custom host URL')
@@ -966,11 +954,11 @@ async function main() {
 
     // Sign URL command
     program
-        .command('sign <url>')
-        .description('Create a signed URL')
-        .option('-s, --secret <secret>', 'Signing secret')
-        .option('-t, --ttl <seconds>', 'Time to live in seconds (default: 3600)')
-        .action(signUrlCommand);
+        .command('sign <fileIdOrUrl>')
+        .description('Create a signed download link that expires')
+        .option('-t, --ttl <seconds>', 'Time to live in seconds, at most 7 days (default: 1 hour)')
+        .option('--host <url>', 'Custom host URL')
+        .action(signCommand);
 
     // Manifest command
     program

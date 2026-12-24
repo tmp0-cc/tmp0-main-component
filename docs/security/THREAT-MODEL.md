@@ -1,6 +1,6 @@
 # tmp0.cc Threat Model
 
-> Version 1.2 | December 2026
+> Version 1.3 | December 2026
 > Classification: Public
 
 This document provides a comprehensive threat model analysis for tmp0.cc using both **STRIDE** (security threats) and **LINDDUN** (privacy threats) frameworks.
@@ -100,6 +100,12 @@ This document provides a comprehensive threat model analysis for tmp0.cc using b
 - **Threat actors**: Server operators, database breaches
 - **Protection**: Client-side encryption with password never transmitted
 
+### Boundary 5: Privacy tools (Client-only, except the leak tests)
+- **Threat actors**: Server operators, a tampered page, STUN operator, senders of forged DNS packets
+- **Protection**: Files, text and passwords are processed in the browser and never sent; scripts come from this site only (CSP). The WebRTC test contacts a STUN server run by Cloudflare, which sees the visitor's address. The DNS test uses a name server of its own that answers for one zone only
+
+The DNS leak test is optional (`DNS_TEST_ZONE`). When it is off, no UDP port is opened.
+
 ---
 
 ## STRIDE Analysis
@@ -112,6 +118,7 @@ This document provides a comprehensive threat model analysis for tmp0.cc using b
 | S-02 | Attacker spoofs legitimate upload request | Upload endpoint | Low | Medium | CSRF tokens bound to the signed-in account, Fetch-Metadata / Origin check on every state-changing request, SameSite=Lax session cookie |
 | S-03 | IP address spoofing for rate limit bypass | Rate limiter | Medium | Low | Client-address headers are believed only on connections from a trusted proxy (local network, Cloudflare ranges, `TRUSTED_PROXIES`); IPv6 clients are counted per /64; IP hash-based rate limiting |
 | S-04 | Spoofed signed URL parameters | Signed URL endpoint | Low | High | HMAC-SHA256 over every parameter including the IP-binding and one-time flags, timestamp validation, redeemed one-time links remembered |
+| S-05 | Forged DNS packets put false resolvers into a leak test | DNS leak test | Low | Low | Only names handed out for a running test are recorded, with 24 random characters, for ten minutes; the result is shown to the holder of the token only |
 
 ### T - Tampering
 
@@ -141,6 +148,8 @@ This document provides a comprehensive threat model analysis for tmp0.cc using b
 | I-04 | Password exposed via timing attack | Authentication | Low | High | Constant-time BCrypt comparison, constant-time delete token verification |
 | I-05 | Memory disclosure during decryption | Server memory | Low | High | Streaming decryption with two 64 KiB buffers per download, wiped when the download ends; no file is held in memory as a whole |
 | I-06 | Temp file exposure during download | Temp directory | Low | Medium | Downloads and virus scans decrypt in memory, segment by segment; no decrypted copy is written to disk |
+| I-07 | Address of the server behind Cloudflare becomes public | DNS leak test | High when enabled | Medium | Inherent: resolvers must reach the name server directly. Off by default; allow web traffic from Cloudflare only in the firewall, or leave the test off |
+| I-08 | A privacy tool misses something and the user shares the file | Metadata remover, scanner | Medium | Medium | The cleaned file is read again before saving, what stays in a document is listed, and a scan without findings says that it proves nothing |
 
 ### D - Denial of Service
 
@@ -151,6 +160,7 @@ This document provides a comprehensive threat model analysis for tmp0.cc using b
 | D-03 | CPU exhaustion via many decryption requests | CPU | Medium | Medium | Rate limiting per IP, download throttling |
 | D-04 | Transparency log size explosion | Database | Medium | Low | Log entry expiration, efficient Merkle tree structure |
 | D-05 | ClamAV timeout/hang on crafted file | Virus scanner | None | Low | Scanner is switched off on tmp0.cc |
+| D-06 | Name server abused to flood others with answers to forged senders, or flooded itself | DNS leak test | Medium | Low | Answers stay small (roughly two to three times the question), other zones are refused, answers are never answered. At most 10,000 tests with 64 addresses each are held. There is no limit per sender: limit UDP 53 in the firewall if it is abused |
 
 ### E - Elevation of Privilege
 
@@ -183,7 +193,7 @@ LINDDUN focuses on privacy threats. Given tmp0.cc's privacy-first design, this a
 | I-01 | Identify uploader via metadata | User identity | Low | High | No account or email needed. An optional Discord login stores a keyed hash of the ID and the username, and links uploads to that hash. File names and notes can identify and stay readable |
 | I-02 | Identify via file content analysis | User identity | Medium | Medium | E2EE mode prevents server content analysis |
 | I-03 | Identify via transparency log analysis | User identity | Low | Medium | Logs contain hashes, file ID, size and time, no user identifiers |
-| I-04 | Identify via browser fingerprinting | User identity | Medium | Medium | No fingerprinting, no third-party analytics; own usage statistics hold no client identifier |
+| I-04 | Identify via browser fingerprinting | User identity | Medium | Medium | No fingerprinting, no third-party analytics; own usage statistics hold no client identifier. The fingerprint test in the privacy tools reads the traits on request and shows them in the browser; they are not sent |
 
 ### N - Non-repudiation (Unwanted)
 
@@ -237,6 +247,8 @@ LINDDUN focuses on privacy threats. Given tmp0.cc's privacy-first design, this a
 | Signed URL API | GET /api/v1/signed/* | Low | Time-limited, signed |
 | Transparency API | GET /api/v1/transparency/* | Low | Read-only, public |
 | Crypto Manifest | GET /api/v1/crypto/manifest | Low | Read-only, public |
+| Leak tests | GET /api/tools/address, /api/tools/dns-leak | Low | Rate limited, nothing written to the database |
+| Name server | UDP 53 (optional) | Medium | Not behind Cloudflare; one zone, no recursion, off by default |
 
 ### Internal Attack Surface
 
@@ -308,6 +320,7 @@ Layer 5: Transparency & Auditability
 | 1.0 | 2026-02 | Initial threat model |
 | 1.1 | 2026-11 | S-01 to S-04, T-02, I-05, I-06, D-01, D-02, N-01 brought in line with the implementation (trusted proxies, cross-site request filter, segmented at-rest encryption, streaming downloads, secure deletion) |
 | 1.2 | 2026-12 | Privacy threats brought in line with the implementation: readable metadata of E2EE files, no size padding, bot recognition, optional Discord login |
+| 1.3 | 2026-12 | Privacy tools and the name server of the DNS leak test (boundary 5, S-05, I-07, I-08, D-06) |
 
 ---
 

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0a">
+    <title>Privacy tools — tmp0.cc</title>
+    <meta name="description" content="Remove metadata, black out images, encrypt files and text, make passwords, check hashes and test your browser for leaks.">
+    <link rel="canonical" href="https://tmp0.cc/tools">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png?v=1">
+    <link rel="apple-touch-icon" href="/favicon.png?v=1">
+    <link rel="stylesheet" href="/css/app.css?v=5">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/solid.min.css">
+    <link rel="stylesheet" href="/vendor/fontawesome/6.5.1/css/fontawesome.min.css">
+    <link rel="stylesheet" href="/vendor/fonts/inter.css">
+    <style th:attr="nonce=${cspNonce}">
+        .tools { width: 100%; max-width: 56rem; margin: 0 auto; }
+        .tools-lead { max-width: 34rem; font-size: 0.9375rem; line-height: 1.6; color: rgba(255, 255, 255, 0.6); }
+        .tools-groups { display: grid; gap: 2.5rem 3rem; margin-top: 2.5rem; }
+        @media (min-width: 720px) { .tools-groups { grid-template-columns: 1fr 1fr; } }
+        .tools-groups section { border-top: 1px solid rgba(255, 255, 255, 0.14); padding-top: 1.25rem; }
+        .tools-groups h2 { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.01em; }
+        .tools-groups section > p { margin: 0.25rem 0 0.75rem; font-size: 0.8125rem; color: rgba(255, 255, 255, 0.55); }
+        .tool-link { display: flex; gap: 0.875rem; margin: 0 -0.75rem; padding: 0.75rem; border-radius: 0.875rem; transition: background-color 0.15s ease; }
+        .tool-link:hover { background-color: rgba(255, 255, 255, 0.05); }
+        .tool-link i { flex-shrink: 0; width: 1.25rem; margin-top: 0.1875rem; text-align: center; font-size: 0.9375rem; color: rgba(255, 255, 255, 0.7); }
+        .tool-link strong { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.375rem; }
+        .tool-link span span { display: block; font-size: 0.8125rem; line-height: 1.25rem; color: rgba(255, 255, 255, 0.55); }
+    </style>
+    <!-- Last in head so utilities win over the rules above, as they did when the Tailwind
+         script injected its styles at runtime. Built from frontend/, see its README. -->
+    <link rel="stylesheet" href="/css/tailwind.css?v=1">
+</head>
+<body class="text-white min-h-screen flex flex-col font-sans antialiased">
+    <main class="flex-1 px-6 pt-10 pb-16 relative z-10">
+        <div class="tools">
+            <a href="/" class="home-link mb-10" aria-label="tmp0.cc start page" th:insert="~{fragments/modals :: mark}"></a>
+            <h1 class="text-3xl font-semibold leading-tight tracking-tight mb-3">Privacy tools</h1>
+            <p class="tools-lead">Prepare a file before you share it, or check what your browser gives away. The tools run in your browser: files, text and passwords you enter are not sent to us.</p>
+            <div class="tools-groups">
+                <section th:each="group : ${groups}">
+                    <h2 th:text="${group.name}"></h2>
+                    <p th:text="${group.summary}"></p>
+                    <a th:each="tool : ${group.tools}" th:href="@{/tools/{slug}(slug=${tool.slug})}" class="tool-link">
+                        <i class="fa-solid" th:classappend="${tool.icon}" aria-hidden="true"></i>
+                        <span><strong th:text="${tool.name}"></strong><span th:text="${tool.summary}"></span></span>
+                    </a>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/modals :: footer}"></footer>
+
+    <div th:replace="~{fragments/modals :: modals}"></div>
+    <script th:replace="~{fragments/modals :: modalScript}" th:attr="nonce=${cspNonce}"></script>
+</body>
+</html>
