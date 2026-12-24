@@ -37,6 +37,9 @@
 .tool-form .input-modern:focus-visible { border-color: rgba(255, 255, 255, 0.6); }
 .tool-form textarea { resize: vertical; }
 .tool-form input[type=range] { width: 100%; accent-color: #e8e8e8; }
+.tool-modes { grid-auto-flow: column; justify-content: start; gap: 1.5rem; margin: 0 0 1.5rem; }
+#hideRows { margin-top: 0; }
+#hideRows > div { width: 100%; }
 .tool-check { display: flex; align-items: center; gap: 0.625rem; font-size: 0.875rem; color: rgba(255, 255, 255, 0.8); cursor: pointer; }
 .tool-check input { width: 1.125rem; height: 1.125rem; accent-color: #e8e8e8; }
 

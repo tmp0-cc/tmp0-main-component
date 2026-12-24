@@ -22,6 +22,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.IntConsumer;
 import java.util.function.LongSupplier;
 
 import static cc.tmp0.console.ShellFormatter.*;
@@ -65,12 +67,14 @@ public final class ConsoleSession implements AutoCloseable {
     private final CommandRegistry registry;
     private final LongSupplier fileCount;
     private final Settings settings;
+    private final IntConsumer stop;
 
     private LineReaderImpl reader;
     private DefaultHistory history;
     private Thread thread;
     private ScheduledExecutorService ticker;
     private volatile boolean running;
+    private final AtomicBoolean stopping = new AtomicBoolean();
 
     // The right-hand side of the prompt
     private volatile long files = -1;
@@ -88,12 +92,15 @@ public final class ConsoleSession implements AutoCloseable {
     private long lastEndOfInput;
     private boolean explainedInterrupt;
 
-    public ConsoleSession(ConsoleOutput out, CommandRegistry registry, LongSupplier fileCount, Settings settings) {
+    /** @param stop ends the process with the given exit status */
+    public ConsoleSession(ConsoleOutput out, CommandRegistry registry, LongSupplier fileCount, Settings settings,
+                          IntConsumer stop) {
         this.out = out;
         this.format = out.format();
         this.registry = registry;
         this.fileCount = fileCount;
         this.settings = settings;
+        this.stop = stop;
     }
 
     // --- Lifecycle ---
@@ -266,7 +273,7 @@ public final class ConsoleSession implements AutoCloseable {
         try {
             outcome = registry.execute(text);
         } catch (ExitRequested exit) {
-            out.print(info("Console closed. The server keeps running; press Ctrl+C to stop it."));
+            stopServer(0);
             return false;
         } finally {
             busyThread = null;
@@ -283,7 +290,7 @@ public final class ConsoleSession implements AutoCloseable {
     private void explainInterrupt() {
         if (explainedInterrupt) return;
         explainedInterrupt = true;
-        out.print(dim("Input discarded. Type ") + bold("exit") + dim(" or press Ctrl+D twice to close the console."));
+        out.print(dim("Input discarded. Type ") + bold("exit") + dim(" to stop the server."));
     }
 
     /**
@@ -302,18 +309,34 @@ public final class ConsoleSession implements AutoCloseable {
             out.print(info("Input closed. The server keeps running; press Ctrl+C to stop it."));
             return true;
         }
-        out.print(dim("Type ") + bold("exit") + dim(" to close the console, or press Ctrl+D again."));
+        out.print(bold("exit") + dim(" stops the server, Ctrl+D again only the prompt."));
         return false;
     }
 
-    /** Ctrl+C while a command runs: interrupt it; a second press within two seconds stops the server. */
+    /**
+     * Shuts the application down in order. On a thread of its own: the shutdown closes this console and waits
+     * for its thread, which would never end while it is itself inside {@code System.exit}.
+     */
+    private void stopServer(int status) {
+        if (!stopping.compareAndSet(false, true)) return;
+        out.print(info("Stopping the server, this can take 30 seconds."));
+        new Thread(() -> stop.accept(status), "tmp0-stop").start();
+    }
+
+    /**
+     * Ctrl+C outside the prompt. While a command runs: interrupt it; a second press within two seconds stops the
+     * server. After the console was closed there is no prompt left to type exit into, so it stops the server at once.
+     */
     private void onInterruptWhileBusy() {
         Thread busy = busyThread;
-        if (busy == null) return;
+        if (busy == null) {
+            if (!running) stopServer(130);
+            return;
+        }
         long now = System.nanoTime();
         if (now - lastInterrupt < FORCE_QUIT_NANOS) {
-            out.print(error("Stopping the server."));
-            System.exit(130);
+            stopServer(130);
+            return;
         }
         lastInterrupt = now;
         busy.interrupt();

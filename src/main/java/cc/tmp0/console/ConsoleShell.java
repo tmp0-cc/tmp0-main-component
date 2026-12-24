@@ -2,9 +2,10 @@ package cc.tmp0.console;
 
 import cc.tmp0.repository.UploadedFileRepository;
 import org.springframework.beans.factory.DisposableBean;
-import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.SpringApplication;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationListener;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +21,7 @@ import java.nio.file.Path;
 @Component
 public class ConsoleShell implements ApplicationListener<ApplicationReadyEvent>, DisposableBean {
 
-    private final ListableBeanFactory beans;
+    private final ApplicationContext beans;
     private final CommandRegistry registry;
     private final UploadedFileRepository files;
     private final boolean enabled;
@@ -29,7 +30,7 @@ public class ConsoleShell implements ApplicationListener<ApplicationReadyEvent>,
 
     private ConsoleSession session;
 
-    public ConsoleShell(ListableBeanFactory beans,
+    public ConsoleShell(ApplicationContext beans,
                         CommandRegistry registry,
                         UploadedFileRepository files,
                         @Value("${app.console.enabled:true}") boolean enabled,
@@ -50,8 +51,20 @@ public class ConsoleShell implements ApplicationListener<ApplicationReadyEvent>,
         registry.registerBeans(beans);
         ConsoleOutput output = ConsoleOutput.shared();
         boolean animate = animations && output.capabilities().environment().animations();
-        session = new ConsoleSession(output, registry, files::count, ConsoleSession.Settings.of(historyFile, animate));
+        session = new ConsoleSession(output, registry, files::count, ConsoleSession.Settings.of(historyFile, animate), this::stop);
         session.start();
+    }
+
+    /**
+     * Closes the application first and ends the JVM afterwards. With {@code System.exit} alone, JLine closes the
+     * terminal at the same time, and the log lines of the shutdown are lost.
+     */
+    private void stop(int status) {
+        try {
+            SpringApplication.exit(beans);
+        } finally {
+            System.exit(status);
+        }
     }
 
     @Override

@@ -168,7 +168,7 @@ recognised as such.
 | Tool | What reaches the server | Who else learns something |
 |------|-------------------------|---------------------------|
 | Metadata remover, scanner, redactor | Nothing | Nobody |
-| File and text encryption | Nothing | Nobody |
+| File and text encryption, steganography | Nothing | Nobody |
 | Password and passphrase generator | Nothing | Nobody |
 | Hash generator, integrity checker | Nothing | Nobody |
 | Browser fingerprint test | Nothing | Nobody |

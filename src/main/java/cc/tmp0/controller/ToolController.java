@@ -31,7 +31,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ToolController {
 
-    private static final String DNS_LEAK = "dns-leak";
+    public static final String DNS_LEAK = "dns-leak";
 
     private final DnsLeakService dnsLeakService;
     private final RateLimiterService rateLimiterService;
@@ -40,7 +40,7 @@ public class ToolController {
 
     public record Group(String name, String summary, List<Tool> tools) {}
 
-    static final List<Group> GROUPS = List.of(
+    public static final List<Group> GROUPS = List.of(
             new Group("Clean up", "Find and remove what a file gives away", List.of(
                     new Tool("metadata", "Metadata viewer and remover",
                             "See the hidden data in photos and documents, and take it out", "fa-eraser"),
@@ -52,7 +52,9 @@ public class ToolController {
                     new Tool("file-encryption", "File encryption",
                             "Encrypt a file, or decrypt one", "fa-file-shield"),
                     new Tool("text-encryption", "Text encryption",
-                            "Turn a message into text that is safe to send anywhere", "fa-lock"))),
+                            "Turn a message into text that is safe to send anywhere", "fa-lock"),
+                    new Tool("steganography", "Steganography",
+                            "Hide text and files in a picture, sound, PDF or video", "fa-image"))),
             new Group("Passwords", "Made on your device, known only to you", List.of(
                     new Tool("password", "Password generator",
                             "Random passwords in the length and characters you need", "fa-key"),

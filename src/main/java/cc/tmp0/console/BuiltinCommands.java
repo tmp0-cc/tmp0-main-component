@@ -47,7 +47,7 @@ public class BuiltinCommands {
         return "";
     }
 
-    @Command(name = "exit", group = GROUP, description = "Close the console; the server keeps running")
+    @Command(name = "exit", group = GROUP, description = "Stop the server")
     public String exit() {
         throw new ExitRequested();
     }

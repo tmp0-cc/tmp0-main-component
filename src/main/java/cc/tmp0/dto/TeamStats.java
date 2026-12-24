@@ -31,6 +31,8 @@ public record TeamStats(
         Series hourly,
         Series daily,
         Blog blog,
+        // The tools overview, then every tool, the most opened of the last 30 days on top.
+        List<ToolViews> tools,
         // Derived ratios over the last 30 days, for the "Key figures" tiles.
         List<Kpi> kpis,
         // Activity folded onto hour of day and day of week.
@@ -105,6 +107,14 @@ public record TeamStats(
             return "published".equals(status);
         }
     }
+
+    /**
+     * Page views of one privacy tool. Opening the page is all the server sees of most tools.
+     *
+     * @param enabled      false when this server does not offer the tool
+     * @param lastViewedAt newest view of the last 30 days; null when there was none
+     */
+    public record ToolViews(String path, String name, boolean enabled, Window views, LocalDateTime lastViewedAt) {}
 
     /** A group of windowed rows, rendered as one table. */
     public record Section(String title, String icon, List<Row> rows) {}

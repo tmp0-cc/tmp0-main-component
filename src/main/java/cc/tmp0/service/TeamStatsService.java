@@ -4,11 +4,13 @@ import cc.tmp0.analytics.AnalyticsEventType;
 import cc.tmp0.analytics.Dimensions;
 import cc.tmp0.analytics.StatsFormat;
 import cc.tmp0.config.StorageConfig;
+import cc.tmp0.controller.ToolController;
 import cc.tmp0.dto.BlogPost;
 import cc.tmp0.dto.TeamStats;
 import cc.tmp0.repository.AnalyticsEventRepository;
 import cc.tmp0.repository.AnalyticsEventRepository.DimensionCount;
 import cc.tmp0.repository.AnalyticsEventRepository.DimensionWindows;
+import cc.tmp0.repository.AnalyticsEventRepository.ToolWindows;
 import cc.tmp0.repository.AnalyticsEventRepository.WindowedCount;
 import cc.tmp0.repository.DiscordUserRepository;
 import cc.tmp0.repository.SnippetRepository;
@@ -46,7 +48,8 @@ import static cc.tmp0.analytics.AnalyticsEventType.*;
  *
  * <p>Cost per page load is bounded and small: one grouped scan of the event table
  * over 30 days, two whole-table aggregates, six breakdown queries, two bucketed
- * series and one grouped scan of the blog views. No per-row work and no N+1.
+ * series and one grouped scan each of the blog views and the tool page views. No per-row
+ * work and no N+1.
  */
 @Service
 @RequiredArgsConstructor
@@ -61,6 +64,7 @@ public class TeamStatsService {
     private final AnalyticsService analyticsService;
     private final StorageConfig storageConfig;
     private final BlogService blogService;
+    private final DnsLeakService dnsLeakService;
     private final StatsFormat format;
 
     private static final int TOP_N = 8;
@@ -110,6 +114,7 @@ public class TeamStatsService {
                 buildSeries("Last 48 hours", "hour", now.minusHours(48), HOUR_LABEL),
                 daily,
                 buildBlog(w1h, w8h, w2d, w7d, w30d),
+                buildTools(w1h, w8h, w2d, w7d, w30d),
                 buildKpis(windows, logins, daily, since, now),
                 buildRhythms(since, now, w30d)
         );
@@ -345,6 +350,42 @@ public class TeamStatsService {
                 new TeamStats.Window(row.getCount1h(), row.getCount8h(), row.getCount2d(),
                         row.getCount7d(), row.getCount30d()),
                 row.getTotal(), row.getLastAt());
+    }
+
+    // ------------------------------------------------------------------
+    // Privacy tools
+    // ------------------------------------------------------------------
+
+    /**
+     * Every tool gets a row, opened or not. Counted addresses that belong to no tool are
+     * mistyped links and left out.
+     */
+    private List<TeamStats.ToolViews> buildTools(LocalDateTime w1h, LocalDateTime w8h, LocalDateTime w2d,
+                                                 LocalDateTime w7d, LocalDateTime w30d) {
+        Map<String, ToolWindows> byRoute = new HashMap<>();
+        for (ToolWindows row : analyticsRepository.toolPageViews(w1h, w8h, w2d, w7d, w30d)) {
+            byRoute.put(row.getLabel(), row);
+        }
+
+        List<TeamStats.ToolViews> tools = new ArrayList<>();
+        ToolController.GROUPS.stream().flatMap(group -> group.tools().stream()).forEach(tool -> tools.add(
+                toolViews("/tools/" + tool.slug(), tool.name(),
+                        !tool.slug().equals(ToolController.DNS_LEAK) || dnsLeakService.isEnabled(), byRoute)));
+        tools.sort(Comparator.comparingLong((TeamStats.ToolViews t) -> t.views().d30()).reversed());
+        tools.addFirst(toolViews("/tools", "Overview of all tools", true, byRoute));
+        return tools;
+    }
+
+    private TeamStats.ToolViews toolViews(String path, String name, boolean enabled,
+                                          Map<String, ToolWindows> byRoute) {
+        ToolWindows row = byRoute.get(Dimensions.routeOf(path));
+        if (row == null) {
+            return new TeamStats.ToolViews(path, name, enabled, TeamStats.Window.ZERO, null);
+        }
+        return new TeamStats.ToolViews(path, name, enabled,
+                new TeamStats.Window(row.getCount1h(), row.getCount8h(), row.getCount2d(),
+                        row.getCount7d(), row.getCount30d()),
+                row.getLastAt());
     }
 
     // ------------------------------------------------------------------

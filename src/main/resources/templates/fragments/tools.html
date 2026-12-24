@@ -134,6 +134,67 @@
     <script src="/js/tools/encryption.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
 </th:block>
 
+<th:block th:fragment="steganography">
+    <p class="tool-lead">Hide text and files inside a picture, sound, PDF or video that still opens as before. With the right password, the content can be taken out again.</p>
+    <fieldset class="tool-form tool-modes">
+        <legend class="sr-only">What do you want to do?</legend>
+        <label class="tool-check"><input type="radio" name="mode" id="hide" checked> Hide something</label>
+        <label class="tool-check"><input type="radio" name="mode" id="pull"> Take something out</label>
+    </fieldset>
+    <label th:replace="~{:: drop('JPEG, PNG, WebP, GIF, HEIC, WAV, MP3, FLAC, OGG, M4A, PDF, MP4, MOV. Up to 256 MB')}"></label>
+    <p id="status" class="tool-status" role="status"></p>
+    <form id="form" class="tool-form hidden" autocomplete="off">
+        <div id="methodRow">
+            <label for="method">Where to hide it</label>
+            <select id="method" class="input-modern">
+                <option value="pixels">In the pixels: hard to find, saved as PNG</option>
+                <option value="attach">Behind the picture: easy to find, stays JPEG, more room</option>
+            </select>
+        </div>
+        <div id="hideRows" class="tool-form">
+            <div>
+                <label for="text">Text to hide</label>
+                <textarea id="text" class="input-modern" rows="5"></textarea>
+            </div>
+            <div>
+                <label for="secret">Files to hide, instead of the text or together with it</label>
+                <input type="file" id="secret" class="input-modern" multiple>
+            </div>
+        </div>
+        <div>
+            <label for="password">Password</label>
+            <input type="password" id="password" class="input-modern" autocomplete="new-password">
+        </div>
+        <label class="tool-check"><input type="checkbox" id="show"> Show password</label>
+        <div>
+            <label for="keyFile">Key file, instead of the password or together with it</label>
+            <input type="file" id="keyFile" class="input-modern">
+            <p class="tool-small">Any file that both sides have and nobody else knows about. It must stay exactly the same, down to the last byte.</p>
+        </div>
+        <button id="go" class="btn-primary tool-button text-black">Hide and save</button>
+    </form>
+    <div id="result" class="tool-form hidden">
+        <div id="outputRow">
+            <label for="output">Hidden text</label>
+            <textarea id="output" class="input-modern" rows="7" readonly spellcheck="false"></textarea>
+            <div class="tool-row"><button id="copy" class="btn-secondary tool-button">Copy</button></div>
+        </div>
+        <div id="files" class="tool-row"></div>
+    </div>
+    <ul class="tool-notes">
+        <li class="modal-li modal-li-dot"><strong>Send the result as a file.</strong> Resizing, editing or converting it destroys the content. Many messengers and social networks do that on their own.</li>
+        <li class="modal-li modal-li-dot"><strong>In pictures and sound</strong>, the content is spread over tiny changes nobody sees or hears. Special programs may still suspect something, above all when the file is nearly full. The result is a PNG or WAV and can be much larger.</li>
+        <li class="modal-li modal-li-dot"><strong>In PDF, GIF, HEIC, M4A and video</strong>, and in JPEG if you choose so, it is attached to the file. Anyone who examines the file sees that there is extra data, but not what it is.</li>
+        <li class="modal-li modal-li-dot">Do not publish the original. Comparing the two shows that one was changed.</li>
+        <li class="modal-li modal-li-dot">The content is encrypted with AES-256-GCM, with a key made from password and key file by Argon2id. If you lose one of them, the content is lost. The <a href="/tools/passphrase" class="modal-link">passphrase generator</a> makes a strong password.</li>
+        <li class="modal-li modal-li-dot">Metadata of WAV and of files with attached data is kept. Use the <a href="/tools/metadata" class="modal-link">metadata remover</a> before hiding: afterwards it would remove the content too.</li>
+    </ul>
+    <script th:replace="~{:: argon2}"></script>
+    <script src="/js/crypto.js?v=2" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/common.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/steganography.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+</th:block>
+
 <th:block th:fragment="password">
     <p class="tool-lead">For accounts you keep in a password manager. For a password you have to remember, take a <a href="/tools/passphrase" class="modal-link">passphrase</a>.</p>
     <output id="secret" class="tool-secret" aria-live="polite"></output>
@@ -232,14 +293,27 @@
     <button id="go" class="btn-primary tool-button text-black">Start the test</button>
     <p id="status" class="tool-status" role="status"></p>
     <div id="result" class="tool-tests"></div>
+    <form id="compare" class="tool-form" hidden>
+        <div>
+            <h2 class="text-base font-semibold mb-2">Compare two tests</h2>
+            <p class="tool-small">Copy the code of this test, run it again in a private window, another browser or with a protection switched on, and paste the code there. You see which traits still give you away.</p>
+            <div class="tool-row"><button type="button" id="copy" class="btn-secondary tool-button">Copy the code of this test</button></div>
+        </div>
+        <div>
+            <label for="earlier">Code of an earlier test</label>
+            <input id="earlier" class="input-modern" autocomplete="off" spellcheck="false" required>
+        </div>
+        <button class="btn-primary tool-button text-black">Compare</button>
+        <div id="comparison" class="tool-tests" aria-live="polite"></div>
+    </form>
     <ul class="tool-notes">
         <li class="modal-li modal-li-dot">Everything is read and shown in your browser. We do not receive or store your fingerprint.</li>
-        <li class="modal-li modal-li-dot">Run the test again in a private window, or after a restart. If the combined value is the same, a website could link the two visits by it.</li>
+        <li class="modal-li modal-li-dot">Contradictions come from extensions that fake single values. Some privacy browsers cause them on purpose.</li>
         <li class="modal-li modal-li-dot">We cannot say how many others share your fingerprint, because we do not collect any. Real trackers may read more than this test does.</li>
         <li class="modal-li modal-li-dot">Tor Browser, Brave and Firefox with strict tracking protection reduce this. Many extensions make you stand out more, not less.</li>
     </ul>
     <script src="/js/tools/common.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
-    <script src="/js/tools/fingerprint.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/fingerprint.js?v=2" th:attr="nonce=${cspNonce}" defer></script>
 </th:block>
 
 <th:block th:fragment="webrtc">
@@ -248,9 +322,9 @@
     <p id="status" class="tool-status" role="status"></p>
     <div id="result" class="tool-tests" aria-live="polite"></div>
     <ul class="tool-notes">
-        <li class="modal-li modal-li-dot">Turn your VPN on before the test. Without one, there is nothing to leak.</li>
+        <li class="modal-li modal-li-dot">For a reliable answer, test twice: once without your VPN, then switch it on and test again without reloading this page. Both results are compared. The first one is kept in this page only and is gone when you close it.</li>
         <li class="modal-li modal-li-dot">For the test, your browser contacts a STUN server run by Cloudflare, which sees your IP address. The result stays in your browser.</li>
-        <li class="modal-li modal-li-dot">If an address leaks, look for a WebRTC setting in your VPN or browser. Switching WebRTC off also stops video calls and our <a href="/transfer" class="modal-link">direct transfer</a>.</li>
+        <li class="modal-li modal-li-dot">If an address leaks, look for a WebRTC setting in your VPN. Brave has one under Privacy and security (WebRTC IP handling policy), Firefox in about:config (media.peerconnection.enabled). Chrome needs an extension. Switching WebRTC off also stops video calls and our <a href="/transfer" class="modal-link">direct transfer</a>.</li>
     </ul>
     <th:block th:replace="~{:: leaks}"></th:block>
 </th:block>
@@ -271,7 +345,7 @@
 
 <th:block th:fragment="leaks">
     <script src="/js/tools/common.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
-    <script src="/js/tools/leaks.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
+    <script src="/js/tools/leaks.js?v=2" th:attr="nonce=${cspNonce}" defer></script>
 </th:block>
 
 <th:block th:fragment="hashing">

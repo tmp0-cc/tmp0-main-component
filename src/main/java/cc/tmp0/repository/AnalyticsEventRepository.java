@@ -131,6 +131,41 @@ public interface AnalyticsEventRepository extends JpaRepository<AnalyticsEvent, 
     }
 
     /**
+     * Page views of the tools overview and of every address below it. Bounded to 30 days,
+     * unlike {@link #windowsByDimension}: page views are by far the most common event.
+     */
+    @QueryHints(@QueryHint(name = "org.hibernate.readOnly", value = "true"))
+    @Query("""
+            SELECT e.dimension AS label,
+                   SUM(CASE WHEN e.occurredAt >= :w1h  THEN 1L ELSE 0L END) AS count1h,
+                   SUM(CASE WHEN e.occurredAt >= :w8h  THEN 1L ELSE 0L END) AS count8h,
+                   SUM(CASE WHEN e.occurredAt >= :w2d  THEN 1L ELSE 0L END) AS count2d,
+                   SUM(CASE WHEN e.occurredAt >= :w7d  THEN 1L ELSE 0L END) AS count7d,
+                   COUNT(e)                                                 AS count30d,
+                   MAX(e.occurredAt)                                        AS lastAt
+            FROM AnalyticsEvent e
+            WHERE e.eventType = 'PAGE_VIEW' AND e.occurredAt >= :w30d
+              AND (e.dimension = '/tools' OR e.dimension LIKE '/tools/%')
+            GROUP BY e.dimension
+            """)
+    List<ToolWindows> toolPageViews(@Param("w1h") LocalDateTime w1h,
+                                    @Param("w8h") LocalDateTime w8h,
+                                    @Param("w2d") LocalDateTime w2d,
+                                    @Param("w7d") LocalDateTime w7d,
+                                    @Param("w30d") LocalDateTime w30d);
+
+    /** Projection for {@link #toolPageViews}. */
+    interface ToolWindows {
+        String getLabel();
+        long getCount1h();
+        long getCount8h();
+        long getCount2d();
+        long getCount7d();
+        long getCount30d();
+        LocalDateTime getLastAt();
+    }
+
+    /**
      * Event counts bucketed over time, for the activity chart.
      *
      * <p>Native because {@code date_trunc} has no JPQL equivalent. The unit is a bound

@@ -501,6 +501,53 @@
             </div>
         </div>
 
+        <!-- ============================ TOOLS =========================== -->
+        <h2 class="text-xs uppercase tracking-wider text-white/30 mb-3 mt-8">
+            <i class="fa-solid fa-user-shield mr-1"></i> Privacy tools
+        </h2>
+
+        <div class="glass rounded-xl p-5 mb-8">
+            <div class="flex items-baseline justify-between flex-wrap gap-2 mb-4">
+                <h3 class="text-xs uppercase tracking-wider text-white/40">Page views per tool</h3>
+                <span class="text-[10px] text-white/25">
+                    Each time the page was opened, crawlers and the team included. Whether the tool was then used is not recorded.
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="win-table post-table">
+                    <thead>
+                        <tr>
+                            <th>Tool</th>
+                            <th>1h</th>
+                            <th>8h</th>
+                            <th>2d</th>
+                            <th>7d</th>
+                            <th>30d</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="t : ${stats.tools}">
+                            <td>
+                                <a class="post-title" th:href="@{${t.path}}" th:text="${t.name}">Tool</a>
+                                <span class="post-meta">
+                                    <span th:unless="${t.enabled}" class="post-badge">Not set up on this server</span>
+                                    <span th:text="${t.lastViewedAt != null}
+                                            ? 'last opened ' + ${#temporals.format(t.lastViewedAt, 'dd.MM. HH:mm')}
+                                            : 'not opened in 30 days'">last opened</span>
+                                </span>
+                            </td>
+                            <td th:classappend="${t.views.h1 == 0} ? 'win-zero'" th:text="${@statsFormat.count(t.views.h1)}">0</td>
+                            <td th:classappend="${t.views.h8 == 0} ? 'win-zero'" th:text="${@statsFormat.count(t.views.h8)}">0</td>
+                            <td th:classappend="${t.views.d2 == 0} ? 'win-zero'" th:text="${@statsFormat.count(t.views.d2)}">0</td>
+                            <td th:classappend="${t.views.d7 == 0} ? 'win-zero'" th:text="${@statsFormat.count(t.views.d7)}">0</td>
+                            <td th:classappend="${t.views.d30 == 0} ? 'win-zero'" th:text="${@statsFormat.count(t.views.d30)}">0</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
         <!-- ========================= BREAKDOWNS ========================= -->
         <h2 class="text-xs uppercase tracking-wider text-white/30 mb-3 mt-8">
             <i class="fa-solid fa-layer-group mr-1"></i> Breakdowns

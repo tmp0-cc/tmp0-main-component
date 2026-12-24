@@ -41,6 +41,11 @@
         <priority>0.5</priority>
     </url>
     <url>
+        <loc>https://tmp0.cc/tools/steganography</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.5</priority>
+    </url>
+    <url>
         <loc>https://tmp0.cc/tools/password</loc>
         <changefreq>monthly</changefreq>
         <priority>0.5</priority>
