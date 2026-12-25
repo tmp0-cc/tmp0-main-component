@@ -109,6 +109,7 @@
                           class="paste-editor block w-full px-4 py-4 min-h-[55vh]"
                           placeholder="Paste your text or code here..."
                           spellcheck="false"
+                          wrap="off"
                           autofocus></textarea>
 
                 <!-- Bottom controls bar -->
@@ -286,7 +287,7 @@
             function updateCounts() {
                 const text = editor.value;
                 const lines = text === '' ? 0 : text.split('\n').length;
-                lineCountEl.textContent = lines + ' lines';
+                lineCountEl.textContent = lines + (lines === 1 ? ' line' : ' lines');
                 charCountEl.textContent = text.length + ' chars';
             }
 

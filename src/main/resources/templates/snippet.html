@@ -16,14 +16,14 @@
     <meta property="og:url" th:content="${'https://tmp0.cc/paste/' + snippetId}">
     <meta property="og:title" th:content="${title != null ? title : 'Code Snippet'}">
     <meta property="og:description" th:if="${lineCount != null && language != null}"
-          th:content="${lineCount + ' lines of ' + language + ' code' + (title != null ? ' - ' + title : '')}">
+          th:content="${lineCount + (lineCount == 1 ? ' line of ' : ' lines of ') + language + ' code' + (title != null ? ' - ' + title : '')}">
     <meta property="og:description" th:unless="${lineCount != null && language != null}"
           content="Shared code snippet on tmp0.cc">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" th:content="${title != null ? title : 'Code Snippet - tmp0.cc'}">
     <meta name="twitter:description" th:if="${lineCount != null && language != null}"
-          th:content="${lineCount + ' lines of ' + language + ' code'}">
+          th:content="${lineCount + (lineCount == 1 ? ' line of ' : ' lines of ') + language + ' code'}">
     <meta name="twitter:description" th:unless="${lineCount != null && language != null}"
           content="Shared code snippet on tmp0.cc">
     <!-- Critical CSS -->
@@ -478,7 +478,7 @@
                             <span id="langDisplay" class="text-xs font-semibold" th:text="${snippetInfo.language}">plain</span>
                         </div>
                         <div class="flex items-center gap-2 text-white/40">
-                            <span class="text-xs" th:text="${snippetInfo.lineCount} + ' lines'">0 lines</span>
+                            <span class="text-xs" th:text="${snippetInfo.lineCount + (snippetInfo.lineCount == 1 ? ' line' : ' lines')}">0 lines</span>
                         </div>
                         <div class="flex items-center gap-2 text-white/40">
                             <span class="text-xs" th:text="${snippetInfo.charCount} + ' chars'">0 chars</span>

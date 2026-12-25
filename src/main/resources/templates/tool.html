@@ -25,6 +25,12 @@
             <p class="text-sm mb-3"><a href="/tools" class="footer-link">All privacy tools</a></p>
             <h1 class="text-3xl font-semibold leading-tight tracking-tight mb-3" th:text="${tool.name}"></h1>
             <noscript><p class="notice mb-6">This tool runs in your browser and needs JavaScript.</p></noscript>
+            <p id="blocked" class="notice mb-6" role="alert" hidden>Part of this tool did not load, so it will not work. An ad blocker or a bad connection can cause this. Allow tmp0.cc in your blocker and reload the page.</p>
+            <script th:attr="nonce=${cspNonce}">
+                document.getElementById('tool').addEventListener('error', (e) => {
+                    if (e.target.tagName === 'SCRIPT') document.getElementById('blocked').hidden = false;
+                }, true);
+            </script>
             <th:block th:insert="~{fragments/tools :: __${tool.slug}__}"></th:block>
         </div>
     </main>

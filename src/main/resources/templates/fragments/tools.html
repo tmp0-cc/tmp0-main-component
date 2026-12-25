@@ -313,7 +313,8 @@
         <li class="modal-li modal-li-dot">Tor Browser, Brave and Firefox with strict tracking protection reduce this. Many extensions make you stand out more, not less.</li>
     </ul>
     <script src="/js/tools/common.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
-    <script src="/js/tools/fingerprint.js?v=2" th:attr="nonce=${cspNonce}" defer></script>
+    <!--/* Not "fingerprint.js": ad blockers block that name (EasyPrivacy) */-->
+    <script src="/js/tools/traits.js?v=1" th:attr="nonce=${cspNonce}" defer></script>
 </th:block>
 
 <th:block th:fragment="webrtc">

@@ -18,7 +18,7 @@ globalThis.PDFLib = commonJs('vendor/pdf-lib/1.17.1/pdf-lib.min.js');
 globalThis.JSZip = commonJs('vendor/jszip/3.10.2/jszip.min.js');
 const Inspect = new Function(`${source('js/tools/inspect.js')}; return Inspect;`)();
 const Leaks = new Function(`${source('js/tools/leaks.js')}; return Leaks;`)();
-const Fingerprint = new Function(`${source('js/tools/fingerprint.js')}; return Fingerprint;`)();
+const Fingerprint = new Function(`${source('js/tools/traits.js')}; return Fingerprint;`)();
 const Stego = new Function(`${source('js/tools/steganography.js')}; return Stego;`)();
 
 const ascii = (text) => Buffer.from(text, 'latin1');

@@ -246,7 +246,7 @@
                                       th:text="${snippet.title != null && !snippet.title.isEmpty() ? snippet.title : 'Untitled Paste'}">Paste</span>
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-white/30">
                                     <span th:text="${snippet.language}">plain</span>
-                                    <span th:text="${snippet.lineCount + ' lines'}">0 lines</span>
+                                    <span th:text="${snippet.lineCount + (snippet.lineCount == 1 ? ' line' : ' lines')}">0 lines</span>
                                     <span th:text="${snippet.viewCount + ' views'}">0 views</span>
                                     <span th:if="${snippet.clientEncrypted}" class="chip">E2EE</span>
                                     <span th:if="${snippet.burnAfterReading}" class="chip">Burn after reading</span>
