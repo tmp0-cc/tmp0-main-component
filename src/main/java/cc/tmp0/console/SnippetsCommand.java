@@ -8,7 +8,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
-import java.time.format.DateTimeFormatter;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static cc.tmp0.console.ShellFormatter.*;
@@ -19,8 +19,6 @@ public class SnippetsCommand {
 
     private final SnippetRepository snippetRepository;
     private final SnippetService snippetService;
-
-    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     @Command(name = {"snippets", "list"}, description = "List active snippets", group = "Files")
     public String snippetsList(@Option(longName = "limit", shortName = 'n', defaultValue = "20", description = "Max number of snippets to show") int limit) {
@@ -33,20 +31,15 @@ public class SnippetsCommand {
 
         var sb = new StringBuilder();
         sb.append(header("Snippets"));
-        sb.append(tableHeader("%-14s %-25s %-12s %6s %6s %-16s %-16s %s",
-                "ID", "Title", "Language", "Lines", "Views", "Uploaded", "Expires", "Flags"));
+        sb.append(tableHeader("%-12s %-10s %5s %5s  %-11s %-7s  %s",
+                "ID", "Language", "Lines", "Views", "Uploaded", "Expires", "Title, flags"));
 
+        LocalDateTime now = LocalDateTime.now();
         for (Snippet s : snippets) {
-            String flags = buildSnippetFlags(s);
-            sb.append(String.format("%-14s %-25s %-12s %6d %6d %-16s %-16s %s%n",
-                    cyan(s.getSnippetId()),
-                    truncate(s.getTitle() != null ? s.getTitle() : "(untitled)", 25),
-                    s.getLanguage(),
-                    s.getLineCount(),
-                    s.getViewCount(),
-                    dim(s.getUploadedAt().format(FMT)),
-                    dim(s.getExpiresAt().format(FMT)),
-                    flags));
+            sb.append(tableRow(left(cyan(s.getSnippetId()), 12) + " " + left(truncate(s.getLanguage(), 10), 10) + " "
+                            + String.format("%5d %5d  ", s.getLineCount(), s.getViewCount())
+                            + dim(shortDate(s.getUploadedAt())) + " " + left(dim(timeLeft(now, s.getExpiresAt())), 7) + "  ",
+                    s.getTitle() != null ? s.getTitle() : "(untitled)", buildSnippetFlags(s)));
         }
 
         sb.append(tableFooter(String.format("Showing %d of %d total snippets", snippets.size(), page.getTotalElements())));
@@ -72,7 +65,6 @@ public class SnippetsCommand {
         if (s.isClientEncrypted()) flags.append(colorizeFlag("E2EE")).append(" ");
         else if (s.isPasswordProtected()) flags.append(colorizeFlag("PW")).append(" ");
         if (s.isBurnAfterReading()) flags.append(colorizeFlag("BURN")).append(" ");
-        if (s.isExpired()) flags.append(colorizeFlag("EXPIRED")).append(" ");
-        return flags.toString().trim();
+        return flags.toString().strip(); // trim() would cut off the first colour sequence
     }
 }

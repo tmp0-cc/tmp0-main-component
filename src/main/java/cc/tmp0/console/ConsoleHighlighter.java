@@ -54,7 +54,7 @@ public final class ConsoleHighlighter implements Highlighter {
 
             AttributedStyle style;
             if (i < commandWords) {
-                style = theme.ok.bold();
+                style = theme.accent;
             } else if (spec == null) {
                 style = theme.error;
             } else if (expectingValue != null) {
@@ -62,7 +62,7 @@ public final class ConsoleHighlighter implements Highlighter {
                 expectingValue = null;
             } else if (token.text().startsWith("-") && !NUMBER.matcher(token.text()).matches()) {
                 Param option = option(spec, token.text());
-                style = option != null ? theme.accent : theme.error.underline();
+                style = option != null ? theme.info : theme.error.underline();
                 if (option != null && !option.flag() && !token.text().contains("=")) expectingValue = option;
             } else {
                 style = valueStyle(token);

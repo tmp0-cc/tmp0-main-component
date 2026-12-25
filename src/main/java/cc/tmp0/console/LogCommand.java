@@ -96,16 +96,15 @@ public class LogCommand {
 
         var sb = new StringBuilder();
         sb.append(header("Recent Log Entries"));
-        sb.append(tableHeader("%-8s %-10s %10s %-20s %s",
+        sb.append(tableHeader("%-8s %-9s %9s  %-19s  %s",
                 "Type", "Encrypted", "Size", "Timestamp", "Content Hash"));
 
         for (var e : entries) {
-            sb.append(String.format("%-8s %-10s %10s %-20s %s%n",
-                    e.operationType(),
-                    e.clientEncrypted() ? colorizeFlag("E2EE") : dim("plain"),
-                    formatBytes(e.fileSize()),
-                    dim(formatTimestamp(e.timestamp())),
-                    dim(truncateHash(e.contentHash()))));
+            sb.append(left(e.operationType(), 8)).append(' ')
+                    .append(left(e.clientEncrypted() ? colorizeFlag("E2EE") : dim("plain"), 9)).append(' ')
+                    .append(right(formatBytes(e.fileSize()), 9)).append("  ")
+                    .append(dim(formatTimestamp(e.timestamp()))).append("  ")
+                    .append(dim(truncateHash(e.contentHash()))).append('\n');
         }
 
         sb.append(tableFooter(String.format("Showing %d entries", entries.size())));

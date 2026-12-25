@@ -106,13 +106,10 @@ public record ConsoleEnvironment(
                 && (colorterm.equalsIgnoreCase("truecolor") || colorterm.equalsIgnoreCase("24bit"));
         boolean wide = t.contains("256") || t.contains("direct") || truecolor;
 
-        if (t.startsWith("tmux")) {
-            // tmux-256color is nearly identical to screen-256color where it matters: colours and cursor control
-            return wide || t.equals("tmux-256color") ? "screen-256color" : "screen";
-        }
-        if (t.startsWith("screen")) {
-            // screen.xterm-256color, screen-bce, screen.linux and friends
-            return t.contains("256") ? "screen-256color" : "screen";
+        if (t.startsWith("tmux") || t.startsWith("screen")) {
+            // Both take 256 colours whatever TERM says (screen's default is plain "screen", 8 colours)
+            // and reduce them to what the terminal attached at the moment can show
+            return "screen-256color";
         }
         if (BUNDLED.contains(t)) return t;
         if (t.startsWith("xterm")) {

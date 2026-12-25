@@ -8,7 +8,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import static cc.tmp0.console.ShellFormatter.*;
@@ -29,8 +28,6 @@ public class SecurityCommand {
 
     @Value("${app.clamav.port:3310}")
     private int clamavPort;
-
-    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     @Command(name = {"scan", "status"}, description = "Show ClamAV virus scanner status", group = "Security")
     public String scanStatus() {
@@ -57,16 +54,14 @@ public class SecurityCommand {
 
         var sb = new StringBuilder();
         sb.append(header("Infected Files"));
-        sb.append(tableHeader("%-14s %-30s %10s %-16s %s",
-                "ID", "Filename", "Size", "Scanned", "Virus"));
+        sb.append(tableHeader("%-12s %9s  %-11s  %s",
+                "ID", "Size", "Scanned", "Filename, virus"));
 
         for (UploadedFile f : infected) {
-            sb.append(String.format("%-14s %-30s %10s %-16s %s%n",
-                    cyan(f.getFileId()),
-                    truncate(f.getOriginalFileName(), 30),
-                    formatBytes(f.getFileSize()),
-                    dim(f.getScannedAt() != null ? f.getScannedAt().format(FMT) : "N/A"),
-                    red(f.getScanResult() != null ? f.getScanResult() : "unknown")));
+            sb.append(tableRow(left(cyan(f.getFileId()), 12) + " " + right(formatBytes(f.getFileSize()), 9) + "  "
+                            + left(dim(shortDate(f.getScannedAt())), 11) + "  ",
+                    f.getOriginalFileName(),
+                    red(f.getScanResult() != null ? truncate(f.getScanResult(), 24) : "unknown")));
         }
 
         sb.append(tableFooter(String.format("Total: %d infected files", infected.size())));

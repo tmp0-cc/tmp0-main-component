@@ -1,5 +1,10 @@
 package cc.tmp0.console;
 
+import org.jline.utils.AttributedString;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.function.IntSupplier;
 
 /**
@@ -26,14 +31,10 @@ public final class ShellFormatter {
     private static final String CYAN = "\033[36m";
     private static final String WHITE = "\033[37m";
 
-    private static final String BG_RED = "\033[41m";
-    private static final String BG_GREEN = "\033[42m";
-    private static final String BG_YELLOW = "\033[43m";
-
     private static final int DEFAULT_WIDTH = 120;
     private static volatile IntSupplier widthSupplier = () -> DEFAULT_WIDTH;
 
-    /** Lets the console narrow the table rules to the room left of the line prefix. */
+    /** Lets the console narrow the table rules to the room beside the indent. */
     static void setWidthSupplier(IntSupplier supplier) {
         widthSupplier = supplier;
     }
@@ -79,28 +80,28 @@ public final class ShellFormatter {
     // --- Status badges ---
 
     public static String success(String text) {
-        return BOLD + GREEN + "✓ " + text + RESET;
+        return GREEN + "✓ " + RESET + text;
     }
 
     public static String error(String text) {
-        return BOLD + RED + "✗ " + text + RESET;
+        return RED + "✗ " + RESET + text;
     }
 
     public static String warn(String text) {
-        return BOLD + YELLOW + "⚠ " + text + RESET;
+        return YELLOW + "⚠ " + RESET + text;
     }
 
     public static String info(String text) {
-        return BOLD + CYAN + "ℹ " + text + RESET;
+        return CYAN + "ℹ " + RESET + text;
     }
 
     // --- Flag badges ---
 
     public static String badge(String label, String color) {
         return switch (color) {
-            case "red" -> BG_RED + BOLD + WHITE + " " + label + " " + RESET;
-            case "green" -> BG_GREEN + BOLD + WHITE + " " + label + " " + RESET;
-            case "yellow" -> BG_YELLOW + BOLD + WHITE + " " + label + " " + RESET;
+            case "red" -> red(label);
+            case "green" -> green(label);
+            case "yellow" -> yellow(label);
             default -> BOLD + "[" + label + "]" + RESET;
         };
     }
@@ -108,27 +109,57 @@ public final class ShellFormatter {
     // --- Table helpers ---
 
     public static String header(String text) {
-        return "\n" + BOLD + CYAN + "═══ " + text + " " + "═".repeat(ruleLength(text)) + RESET + "\n";
+        return "\n" + BOLD + CYAN + text + RESET + "\n\n";
     }
 
     public static String subheader(String text) {
-        return BOLD + YELLOW + "─── " + text + " " + "─".repeat(ruleLength(text)) + RESET + "\n";
-    }
-
-    /**
-     * How much rule follows a heading: enough to make the line 55 columns, or less where the
-     * terminal is narrower. At 80 columns the line prefix leaves 51, and a heading of 55 was
-     * wrapped onto a second line, every time, in the very size production runs at.
-     */
-    private static int ruleLength(String text) {
-        int lead = 5; // "═══ " and the space after the text
-        int line = Math.min(55, widthSupplier.getAsInt() - 1);
-        return Math.max(1, line - lead - text.length());
+        return BOLD + text + RESET + "\n";
     }
 
     public static String tableHeader(String format, Object... args) {
-        return BOLD + WHITE + String.format(format, args) + RESET + "\n"
+        return DIM + String.format(format, args) + RESET + "\n"
                 + DIM + separator() + RESET + "\n";
+    }
+
+    /** Pads to {@code width} columns; unlike {@code %-10s} it does not count colour sequences. */
+    public static String left(String text, int width) {
+        return text + padding(text, width);
+    }
+
+    public static String right(String text, int width) {
+        return padding(text, width) + text;
+    }
+
+    private static String padding(String text, int width) {
+        return " ".repeat(Math.max(0, width - AttributedString.fromAnsi(text).columnLength()));
+    }
+
+    /**
+     * A table row that fits the console: the fixed cells, then a name shortened to the room that is left,
+     * then notes such as flags, which are never shortened.
+     */
+    public static String tableRow(String cells, String name, String notes) {
+        String end = notes.isEmpty() ? "" : " " + notes;
+        int room = Math.max(4, widthSupplier.getAsInt() - AttributedString.fromAnsi(cells + end).columnLength());
+        AttributedString shown = new AttributedString(name == null ? "" : name);
+        String fitted = shown.columnLength() <= room ? shown.toString() : shown.columnSubSequence(0, room - 3) + "...";
+        return cells + fitted + end + "\n";
+    }
+
+    private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("MM-dd HH:mm");
+
+    /** {@code 12-25 20:10}: 11 columns, for tables; the info commands show the year. */
+    public static String shortDate(LocalDateTime at) {
+        return at == null ? "N/A" : at.format(SHORT_DATE);
+    }
+
+    /** Time left until {@code at}, in at most 7 columns: {@code 6d}, {@code 23h}, {@code 5m}, {@code expired}. */
+    public static String timeLeft(LocalDateTime now, LocalDateTime at) {
+        Duration left = Duration.between(now, at);
+        if (left.isNegative()) return "expired";
+        if (left.toDays() > 0) return left.toDays() + "d";
+        if (left.toHours() > 0) return left.toHours() + "h";
+        return left.toMinutes() > 0 ? left.toMinutes() + "m" : "<1m";
     }
 
     public static String tableFooter(String text) {

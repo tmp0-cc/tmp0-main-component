@@ -19,7 +19,8 @@ final class Glyphs {
             Map.entry('─', "-"), Map.entry('━', "-"), Map.entry('═', "="), Map.entry('│', "|"),
             Map.entry('║', "|"), Map.entry('╔', "+"), Map.entry('╗', "+"), Map.entry('╚', "+"),
             Map.entry('╝', "+"), Map.entry('┌', "+"), Map.entry('┐', "+"), Map.entry('└', "+"),
-            Map.entry('┘', "+"), Map.entry('…', "..."), Map.entry('→', ">"), Map.entry('←', "<"),
+            Map.entry('┘', "+"), Map.entry('╭', "+"), Map.entry('╮', "+"), Map.entry('╰', "+"),
+            Map.entry('╯', "+"), Map.entry('❯', ">"), Map.entry('…', "..."), Map.entry('→', ">"), Map.entry('←', "<"),
             Map.entry('▲', "^"), Map.entry('▼', "v"), Map.entry('·', "-"), Map.entry('•', "*"),
             Map.entry('—', "-"), Map.entry('–', "-"), Map.entry('‘', "'"), Map.entry('’', "'"),
             Map.entry('“', "\""), Map.entry('”', "\""));
@@ -40,6 +41,7 @@ final class Glyphs {
     final String boxVertical;
     final String ellipsis;
     final String bullet;
+    final String prompt;
 
     private Glyphs(boolean unicode, Charset charset) {
         this.unicode = unicode;
@@ -50,14 +52,15 @@ final class Glyphs {
             down = "▼";
             check = "✓";
             cross = "✗";
-            boxTopLeft = "╔";
-            boxTopRight = "╗";
-            boxBottomLeft = "╚";
-            boxBottomRight = "╝";
-            boxHorizontal = "═";
-            boxVertical = "║";
+            boxTopLeft = "╭";
+            boxTopRight = "╮";
+            boxBottomLeft = "╰";
+            boxBottomRight = "╯";
+            boxHorizontal = "─";
+            boxVertical = "│";
             ellipsis = "…";
             bullet = "·";
+            prompt = "❯";
         } else {
             spinner = new String[]{"|", "/", "-", "\\"};
             up = "+";
@@ -68,10 +71,11 @@ final class Glyphs {
             boxTopRight = "+";
             boxBottomLeft = "+";
             boxBottomRight = "+";
-            boxHorizontal = "=";
+            boxHorizontal = "-";
             boxVertical = "|";
             ellipsis = "...";
             bullet = "-";
+            prompt = ">";
         }
     }
 

@@ -9,6 +9,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -35,21 +36,17 @@ public class FilesCommand {
 
         var sb = new StringBuilder();
         sb.append(header("Uploaded Files"));
-        sb.append(tableHeader("%-14s %-30s %10s %6s %-16s %-16s %s",
-                "ID", "Filename", "Size", "DL", "Uploaded", "Expires", "Flags"));
+        sb.append(tableHeader("%-12s %9s %4s %-11s %-7s %s",
+                "ID", "Size", "DL", "Uploaded", "Expires", "Filename, flags"));
 
+        LocalDateTime now = LocalDateTime.now();
         for (UploadedFile f : files) {
-            String flags = buildFileFlags(f);
-            String id = cyan(f.getFileId());
-            String name = truncate(f.getOriginalFileName(), 30);
-            String size = formatBytes(f.getFileSize());
             String dl = f.getDownloadCount() > 0 ? yellow(String.valueOf(f.getDownloadCount())) : dim("0");
 
-            sb.append(String.format("%-24s %-30s %10s %16s %-16s %-16s %s%n",
-                    id, name, size, dl,
-                    f.getUploadedAt().format(FMT),
-                    dim(f.getExpiresAt().format(FMT)),
-                    flags));
+            sb.append(tableRow(left(cyan(f.getFileId()), 12) + " " + right(formatBytes(f.getFileSize()), 9) + " "
+                            + right(dl, 4) + " " + shortDate(f.getUploadedAt()) + " "
+                            + left(dim(timeLeft(now, f.getExpiresAt())), 7) + " ",
+                    f.getOriginalFileName(), buildFileFlags(f)));
         }
 
         sb.append(tableFooter(String.format("Showing %d of %,d total files", files.size(), page.getTotalElements())));
@@ -127,10 +124,9 @@ public class FilesCommand {
         else if (f.isPasswordProtected()) flags.append(colorizeFlag("PW")).append(" ");
         if (f.isBurnAfterReading()) flags.append(colorizeFlag("BURN")).append(" ");
         if ("INFECTED".equals(f.getScanStatus())) flags.append(colorizeFlag("VIRUS")).append(" ");
-        if (f.isExpired()) flags.append(colorizeFlag("EXPIRED")).append(" ");
         if (f.isExecutable()) flags.append(colorizeFlag("EXE")).append(" ");
         if (f.hasMimeTypeMismatch()) flags.append(colorizeFlag("MIME!")).append(" ");
-        return flags.toString().trim();
+        return flags.toString().strip(); // trim() would cut off the first colour sequence
     }
 
     private String colorizeRisk(String risk) {

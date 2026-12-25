@@ -14,6 +14,8 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
@@ -21,7 +23,7 @@ import java.util.function.Supplier;
 /**
  * The one way out of the application: every log line, every command result and everything written to
  * {@code System.out} or {@code System.err} ends up here, and from here on the JLine terminal, formatted
- * as {@code [date clock] tmp0 > line}.
+ * by {@link ConsoleLineFormatter}.
  *
  * <p>While the admin is typing, new lines are printed <em>above</em> the prompt with
  * {@link LineReader#printAbove} and the prompt is redrawn below them, so the prompt always stays the
@@ -52,13 +54,15 @@ public final class ConsoleOutput {
     private Transient active;
     private boolean transientShown;
     private boolean cursorHidden;
+    private LocalDate shownDay;
 
     private ConsoleOutput(Terminal terminal, ConsoleEnvironment environment, Clock clock) {
         this.terminal = terminal;
         this.clock = clock;
         this.capabilities = probe(terminal, environment);
         Glyphs glyphs = Glyphs.of(capabilities.unicode(), terminal.outputEncoding());
-        this.format = new ConsoleLineFormatter(ConsoleTheme.forColors(capabilities.colors()), glyphs, clock.getZone());
+        this.format = new ConsoleLineFormatter(ConsoleTheme.forColors(capabilities.colors()), glyphs, clock.getZone(),
+                capabilities.interactive());
     }
 
     // --- Creation ---
@@ -92,7 +96,8 @@ public final class ConsoleOutput {
         }
         ConsoleOutput output = new ConsoleOutput(terminal, environment, Clock.systemDefaultZone());
         output.restoreTerminalOnExit();
-        ShellFormatter.setWidthSupplier(() -> Math.max(40, Math.min(120, output.width() - ConsoleLineFormatter.PREFIX_WIDTH)));
+        // Without a terminal there is no width to ask for: as wide as command output is at 80 columns
+        ShellFormatter.setWidthSupplier(() -> output.width() == 0 ? 78 : Math.max(40, Math.min(120, output.width() - output.format.indentWidth())));
         return output;
     }
 
@@ -192,28 +197,34 @@ public final class ConsoleOutput {
 
     // --- Printing ---
 
-    /** Prints command output, one prefixed line per line of {@code text}. */
+    /** Prints command output. */
     public void print(String text) {
-        print(clock.instant(), format.content(text));
+        print(clock.instant(), format.content(text), false);
     }
 
     /** Prints text that came from outside the process; no escape sequence in it reaches the terminal. */
     public void printPlain(String text) {
-        print(clock.instant(), format.plain(text));
+        print(clock.instant(), format.plain(text), true);
     }
 
     public void log(Instant at, ConsoleLevel level, String loggerName, String message, String throwable) {
-        print(at, format.logContent(level, loggerName, message, throwable));
+        print(at, format.logContent(level, loggerName, message, throwable), true);
     }
 
-    public void print(Instant at, AttributedString content) {
+    private void print(Instant at, AttributedString content, boolean stamped) {
         if (Boolean.TRUE.equals(printing.get())) return; // a failure while printing must not print again
-        List<AttributedString> lines = format.lines(at, content, width());
+        List<AttributedString> lines = format.lines(at, content, width(), stamped);
         if (lines.isEmpty()) return;
 
         printing.set(Boolean.TRUE);
         lock.lock();
         try {
+            LocalDate day = at.atZone(clock.getZone()).toLocalDate();
+            if (stamped && capabilities.interactive() && !day.equals(shownDay)) {
+                shownDay = day;
+                lines = new ArrayList<>(lines);
+                lines.addFirst(format.dayLine(day));
+            }
             eraseTransient();
             AttributedString block = AttributedString.join(AttributedString.NEWLINE, lines);
             LineReader current = reader;
@@ -401,7 +412,7 @@ public final class ConsoleOutput {
             if (Boolean.TRUE.equals(output.printing.get())) {
                 original.println(line); // the console itself wrote to System.out: do not loop
             } else {
-                output.print(line);
+                output.print(output.clock.instant(), output.format.content(line), true);
             }
         }
     }

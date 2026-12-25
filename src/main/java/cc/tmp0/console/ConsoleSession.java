@@ -10,14 +10,13 @@ import org.jline.reader.UserInterruptException;
 import org.jline.reader.impl.history.DefaultHistory;
 import org.jline.reader.impl.LineReaderImpl;
 import org.jline.terminal.Terminal;
-import org.jline.utils.AttributedString;
-import org.jline.utils.AttributedStringBuilder;
 import org.jline.widget.AutosuggestionWidgets;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -31,10 +30,8 @@ import static cc.tmp0.console.ShellFormatter.*;
 /**
  * The interactive part of the console: reads what the admin types and runs it.
  *
- * <p>The prompt is the line prefix with nothing behind it, {@code [date clock] tmp0 > }, and it is always the
- * last line on the screen: output arrives above it through {@link ConsoleOutput}. At the right edge of the
- * prompt line it shows how many files there are. A background ticker keeps the clock moving and the file count
- * current, and draws a spinner in place of the prompt while a command takes longer than a moment.
+ * <p>The prompt is always the last line on the screen: output arrives above it through {@link ConsoleOutput}.
+ * Its right edge shows how many files there are and the time. A background ticker keeps both current, and draws a spinner in place of the prompt while a command takes longer than a moment.
  *
  * <p>Everything here is plain JLine ({@link LineReader}, {@link Terminal}, history, completion, highlighting
  * and the suggestion widgets), no other console library.
@@ -43,8 +40,8 @@ public final class ConsoleSession implements AutoCloseable {
 
     /**
      * @param historyFile  where commands are remembered between runs
-     * @param animations   banner reveal, spinner and the flash on the file count
-     * @param tick         how often the clock in the prompt moves
+     * @param animations   spinner and the flash on the file count
+     * @param tick         how often the prompt is checked for a new time or file count
      * @param countRefresh how often the file count is read
      * @param flash        how long an arrow marks a changed file count
      */
@@ -346,13 +343,13 @@ public final class ConsoleSession implements AutoCloseable {
     // --- Prompt text ---
 
     private String promptText() {
-        return out.promptless() ? "" : out.ansi(format.prefix(out.clock().instant()));
+        return out.promptless() ? "" : out.ansi(format.prompt(out.clock().instant()));
     }
 
-    /** {@code files 1,234} for a terminal that can place it, nothing for one that cannot. */
+    /** {@code 1,234 files · 19:12} for a terminal that can place it, nothing for one that cannot. */
     private String rightPromptText() {
         if (!out.capabilities().interactive()) return null;
-        return out.ansi(format.rightPrompt(files, currentTrend()));
+        return out.ansi(format.rightPrompt(out.clock().instant(), files, currentTrend()));
     }
 
     private int currentTrend() {
@@ -397,21 +394,42 @@ public final class ConsoleSession implements AutoCloseable {
 
     // --- Banner ---
 
-    private void banner() {
-        Glyphs glyphs = format.glyphs();
-        int inner = 44;
-        String bar = glyphs.boxHorizontal.repeat(inner);
-        String title = "tmp0.cc  Admin Console";
-        int left = (inner - title.length()) / 2;
-        String centered = " ".repeat(left) + title + " ".repeat(inner - title.length() - left);
+    private static final int CARD_WIDTH = 72;
 
-        reveal(bold(cyan("  " + glyphs.boxTopLeft + bar + glyphs.boxTopRight)));
-        reveal(bold(cyan("  " + glyphs.boxVertical + centered + glyphs.boxVertical)));
-        reveal(bold(cyan("  " + glyphs.boxBottomLeft + bar + glyphs.boxBottomRight)));
-        reveal(dim("  " + terminalSummary()));
-        reveal(dim("  Type ") + bold("help") + dim(" for commands " + glyphs.bullet + " ")
-                + bold("TAB") + dim(" completes " + glyphs.bullet + " ")
-                + bold("Ctrl+R") + dim(" searches the history"));
+    /** The start card, or the same in two lines where there is no room or no Unicode for it. */
+    private void banner() {
+        Glyphs g = format.glyphs();
+        if (!g.unicode() || out.width() < CARD_WIDTH + 4) {
+            out.print(bold(cyan("tmp0.cc")) + dim("  admin console") + "\n"
+                    + dim("help") + "  commands   " + dim("TAB") + "  completes   " + dim("Ctrl+R") + "  history");
+            return;
+        }
+
+        // See row() for the two columns
+        List<String[]> rows = List.of(
+                row("", "", ""),
+                row("▀█▀ █▀▄▀█ █▀█ █▀█", "help", "lists all commands"),
+                row(" █  █ ▀ █ █▀▀ █▄█", "TAB", "completes commands and file IDs"),
+                row("", "Ctrl+R", "searches the history"),
+                row("", "", ""));
+        String title = " tmp0.cc admin console ";
+        StringBuilder card = new StringBuilder()
+                .append(dim(g.boxTopLeft + g.boxHorizontal)).append(title)
+                .append(dim(g.boxHorizontal.repeat(CARD_WIDTH - 1 - title.length()) + g.boxTopRight)).append('\n');
+        for (String[] row : rows) {
+            card.append(dim(g.boxVertical)).append(row[1])
+                    .append(" ".repeat(CARD_WIDTH - row[0].length())).append(dim(g.boxVertical)).append('\n');
+        }
+        card.append(dim(g.boxBottomLeft + g.boxHorizontal.repeat(CARD_WIDTH) + g.boxBottomRight)).append('\n')
+                .append(dim("  " + terminalSummary()));
+        out.print(card.toString());
+    }
+
+    /** One line of the card: {plain text, for its width; the same with colour}. */
+    private static String[] row(String logo, String key, String text) {
+        String left = String.format("   %-22s", logo);
+        String name = String.format("%-9s", key);
+        return new String[]{left + name + text, cyan(left) + bold(name) + dim(text)};
     }
 
     private String terminalSummary() {
@@ -424,32 +442,5 @@ public final class ConsoleSession implements AutoCloseable {
         }
         if (!c.interactive()) summary.append(", no cursor control: no right-hand file count, no animations");
         return summary.toString();
-    }
-
-    /** Prints a banner line, typed out from the left when the terminal can redraw a line. */
-    private void reveal(String raw) {
-        AttributedString content = format.content(raw);
-        int width = content.columnLength();
-        if (!settings.animations() || !out.capabilities().interactive() || width == 0) {
-            out.print(out.clock().instant(), content);
-            return;
-        }
-
-        int[] shown = {0};
-        ConsoleOutput.Transient line = out.transientLine(() -> new AttributedStringBuilder()
-                .append(format.prefix(out.clock().instant()))
-                .append(content.columnSubSequence(0, Math.min(shown[0], width)))
-                .toAttributedString());
-        try {
-            for (; shown[0] < width && running; shown[0] += 4) {
-                line.draw();
-                Thread.sleep(8);
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        } finally {
-            line.close();
-        }
-        out.print(out.clock().instant(), content);
     }
 }

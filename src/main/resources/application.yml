@@ -264,7 +264,7 @@ app:
     max-body-bytes: ${MAX_BODY_BYTES:4194304}
 
   # Admin console (JLine): a prompt on the server's terminal, reachable with `screen -r tmp0-cc`.
-  # Every log line uses its [date clock] tmp0 > line format even when the prompt is off.
+  # Without a terminal (log file, pipe, IDE) every line is [date clock] tmp0 > line.
   # Terminal variables read at startup: NO_COLOR, TMP0_CONSOLE_ASCII=1, TMP0_CONSOLE_ANIMATIONS=0.
   console:
     enabled: ${CONSOLE_ENABLED:true}
